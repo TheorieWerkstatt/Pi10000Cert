@@ -1,6 +1,5 @@
 import MachinBounds
 import Data
-import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Data.Real.Archimedean
 
 namespace Pi10000Cert
