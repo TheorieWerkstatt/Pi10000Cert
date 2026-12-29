@@ -2,42 +2,28 @@ import Certificate
 
 namespace Pi10000Cert
 
-/--
-Hauptzertifikat:
-K ≤ 25 * π * 10^10000 < K + 1
--/
+/-- Zertifiziert die entscheidende Schranke für 25π. -/
 theorem main_25pi_bounds :
-    (certK : ℝ) ≤
-      25 * Real.pi * (certS : ℝ) ∧
-    25 * Real.pi * (certS : ℝ) <
-      (certK : ℝ) + 1 :=
+    (certK : ℝ) ≤ 25 * Real.pi * (certS : ℝ) ∧
+    25 * Real.pi * (certS : ℝ) < (certK : ℝ) + 1 :=
   cert_25pi_bounds
 
-/--
-Exakter ganzzahliger Anteil von 25π · 10^10000.
--/
+/-- Zertifiziert den ganzzahligen Anteil von 25π · 10^10000. -/
 theorem main_25pi_floor :
     ⌊25 * Real.pi * (certS : ℝ)⌋₊ = certK :=
   floor_25pi_exact
 
-/--
-Zertifizierung von P_10000.
--/
+/-- Zertifiziert P_10000 = K / 10^10000. -/
 theorem main_P_10000_certified :
     P_10000 = (certK : ℝ) / (certS : ℝ) :=
   P_10000_eq_certK
 
-/--
-Ganzzahliger Anteil von π · 10^10000.
--/
+/-- Zertifiziert den ganzzahligen Anteil von π · 10^10000. -/
 theorem main_pi_10000_digits :
     ⌊Real.pi * (certS : ℝ)⌋₊ = certPiDigits :=
   pi_10000_digits_exact
 
-/--
-Extraktion der k-ten Nachkommastelle von π.
-Gültiger Bereich: 1 ≤ k ≤ 10000.
--/
+/-- Extrahiert die k-te Nachkommastelle von π. -/
 def piDigit (k : ℕ) : ℕ :=
   (certPiDigits / (10 ^ (10000 - k))) % 10
 
