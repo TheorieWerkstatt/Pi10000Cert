@@ -1,0 +1,16 @@
+name = "Pi10000Cert"
+version = "0.1.0"
+keywords = ["math", "pi", "formal-verification", "lean4"]
+defaultTargets = ["Pi10000Cert"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.14.0"
+
+[[lean_lib]]
+name = "Pi10000Cert"
