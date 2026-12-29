@@ -55,11 +55,15 @@ theorem cert_25pi_bounds :
       25 * Real.pi * (certS : ℝ) ∧
     25 * Real.pi * (certS : ℝ) <
       (certK : ℝ) + 1 := by
+
   have hS : (0 : ℝ) < (certS : ℝ) :=
     Nat.cast_pos.mpr h_S_pos
+
   have hG : (0 : ℝ) < (G : ℝ) :=
     Nat.cast_pos.mpr h_G_pos
-  have hB : (0 : ℝ) < (certS : ℝ) * (G : ℝ) :=
+
+  have hB :
+      (0 : ℝ) < (certS : ℝ) * (G : ℝ) :=
     mul_pos hS hG
 
   have hL := pi_10000_bounds.1
@@ -89,7 +93,8 @@ theorem cert_25pi_bounds :
     exact_mod_cast h_K_high
 
   constructor
-  · apply (le_mul_iff₀ hG).mpr
+
+  · apply (mul_le_mul_right hG).mp
     calc
       (certK : ℝ) * (G : ℝ)
           ≤ 25 * (certNL : ℝ) := hkL
@@ -135,9 +140,11 @@ theorem P10000_zertifiziert :
       25 * Real.pi * (10 : ℝ) ^ 10000 ∧
     25 * Real.pi * (10 : ℝ) ^ 10000 <
       (certK : ℝ) + 1 := by
+
   have hS :
       (certS : ℝ) = (10 : ℝ) ^ 10000 := by
     exact_mod_cast certS_eq_pow
+
   simpa only [hS] using cert_25pi_bounds
 
 #print axioms P10000_zertifiziert
