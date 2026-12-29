@@ -1,4 +1,4 @@
-import Pi10000Cert.MachinBounds
-import Pi10000Cert.Data
-import Pi10000Cert.Certificate
-import Pi10000Cert.Bridge
+import MachinBounds
+import Data
+import Certificate
+import Bridge
