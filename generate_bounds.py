@@ -217,7 +217,7 @@ def main():
         f.write("  native_decide\n\n")
         f.write("theorem h_K_high : 25 * certNU < (certK + 1) * 10000000000 := by\n")
         f.write("  native_decide\n\n")
-        f.write("attribute [irreducible] certS certNL certNU certPiDigits certK\n\n")
+        f.write("attribute [local irreducible] certS certNL certNU certPiDigits certK\n\n")
         f.write("theorem pi_10000_bounds :\n")
         f.write("    (((certNL : ℚ) / ((certS : ℚ) * (10000000000 : ℚ)) : ℚ) : ℝ) ≤ Real.pi ∧\n")
         f.write("    Real.pi ≤ (((certNU : ℚ) / ((certS : ℚ) * (10000000000 : ℚ)) : ℚ) : ℝ) :=\n")
@@ -246,5 +246,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
