@@ -1,46 +1,27 @@
 import Certificate
+import Mathlib
 
 namespace Pi10000Cert
 
-/--
-Hauptzertifikat fuer 25 * pi.
+/-- The exact fixed-point value, with its mathematical definition preserved. -/
+noncomputable def P_10000 : ℝ :=
+  (⌊25 * Real.pi * (10 : ℝ) ^ 10000⌋₊ : ℝ) /
+    (10 : ℝ) ^ 10000
 
-K <= 25 * pi * 10^10000 < K + 1
--/
-theorem main_25pi_bounds :
-    (certK : ℝ) ≤
-      25 * Real.pi * (10 : ℝ) ^ 10000 ∧
-    25 * Real.pi * (10 : ℝ) ^ 10000 <
-      (certK : ℝ) + 1 :=
-  P10000_zertifiziert
+/-- Consequence of the target interval, conditional until it is proved. -/
+theorem floor_from_bounds
+    (h : target25Pi) :
+    ⌊25 * Real.pi * (10 : ℝ) ^ 10000⌋₊ = certK := by
+  have hnonneg : 0 ≤ 25 * Real.pi * (10 : ℝ) ^ 10000 := by positivity
+  exact (Nat.floor_eq_iff hnonneg).2 h
 
-/--
-Exakter ganzzahliger Anteil von
-25 * pi * 10^10000.
--/
-theorem main_25pi_floor :
-    ⌊25 * Real.pi * (10 : ℝ) ^ 10000⌋₊ =
-      certK := by
-  have hS :
-      (certS : ℝ) = (10 : ℝ) ^ 10000 := by
-    exact_mod_cast certS_eq_pow
-  simpa only [hS] using floor_25pi_exact
+theorem P_10000_from_bounds
+    (h : target25Pi) :
+    P_10000 = (certK : ℝ) / (10 : ℝ) ^ 10000 := by
+  unfold P_10000
+  rw [floor_from_bounds h]
 
-/--
-Exakte Zertifizierung von P_10000.
--/
-theorem main_P_10000_certified :
-    P_10000 =
-      (certK : ℝ) / (certS : ℝ) :=
-  P_10000_eq_certK
-
-/--
-Extrahiert die k-te Dezimalziffer
-des zertifizierten Wertes 25 * pi.
-
-Vorgesehener Bereich: 1 <= k <= 10000.
--/
 def P10000Digit (k : ℕ) : ℕ :=
-  (certK / (10 ^ (10000 - k))) % 10
+  (certK / 10 ^ (10000 - k)) % 10
 
 end Pi10000Cert
