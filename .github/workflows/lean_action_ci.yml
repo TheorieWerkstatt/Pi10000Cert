@@ -15,14 +15,12 @@ jobs:
       - name: Generate exact v4.14.0 lake-manifest.json
         run: |
           python3 -c '
-          import json, subprocess, urllib.request
-          gh = "https://" + "github.com/"
-          raw = "https://" + "https://githubusercontent.com"
-          mathlib_url = gh + "leanprover-community/mathlib4"
-          out = subprocess.check_output(["git", "ls-remote", mathlib_url, "refs/tags/v4.14.0^{}", "refs/tags/v4.14.0"]).decode().splitlines()
-          rev = out[0].split()[0]
-          manifest_url = raw + "leanprover-community/mathlib4/v4.14.0/lake-manifest.json"
-          m = json.loads(urllib.request.urlopen(manifest_url).read().decode())
+          import json, subprocess, tempfile, pathlib
+          mathlib_url = "https://" + "https://github.com"
+          with tempfile.TemporaryDirectory() as tmp:
+              subprocess.check_call(["git", "clone", "--depth", "1", "--branch", "v4.14.0", mathlib_url, tmp])
+              rev = subprocess.check_output(["git", "-C", tmp, "rev-parse", "HEAD"]).decode().strip()
+              m = json.loads((pathlib.Path(tmp) / "lake-manifest.json").read_text())
           pkgs = [{
               "url": mathlib_url,
               "type": "git",
