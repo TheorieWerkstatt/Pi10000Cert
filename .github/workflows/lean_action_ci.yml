@@ -1,4 +1,4 @@
-name: Lean 4 CI
+name: Lean 4 Certificate Verification
 
 on:
   push:
@@ -7,32 +7,57 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  verify:
+    name: Verify Pi10000Cert
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install elan
+      - name: Install elan and Lean
         shell: bash
         run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y
+          set -euo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y
+
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Generate lake manifest
+          export PATH="$HOME/.elan/bin:$PATH"
+
+          lean --version
+          lake --version
+
+      - name: Resolve Mathlib dependencies
         shell: bash
         run: |
-          export PATH="$HOME/.elan/bin:$PATH"
+          set -euo pipefail
           lake update
           test -f lake-manifest.json
 
-      - name: Generate certificate data
+      - name: Generate 10000-digit certificate data
         shell: bash
         run: |
+          set -euo pipefail
+
           python3 generate_bounds.py 10000
+
           test -f Data.lean
           grep -q "def certK" Data.lean
+          grep -q "def certS" Data.lean
+          grep -q "def certNL" Data.lean
+          grep -q "def certNU" Data.lean
 
       - name: Verify Lean project
         uses: leanprover/lean-action@v1
+
+      - name: Check certificate declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          grep -q "theorem P10000_zertifiziert" Certificate.lean
+          grep -q "theorem main_25pi_bounds" Bridge.lean
+
+          echo "Certificate declarations found."
