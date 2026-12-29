@@ -1,41 +1,60 @@
-import sys
-from pathlib import Path
+# Exaktes Ganzzahlzertifikat fuer 25*pi
+    K_L = (25 * N_L) // G
+    K_U = (25 * N_U) // G
 
-def horner(n):
-    base = 10**100
-    chunks = []
-    while n:
-        chunks.append(n % base)
-        n //= base
-    expr = str(chunks.pop()) if chunks else '0'
-    for c in reversed(chunks):
-        expr = f'({expr} * {base} + {c})'
-    return expr
+    assert K_L == K_U, (
+        f"Schutzstellen reichen nicht aus: {K_U - K_L}"
+    )
 
-def lower(x, scale, m):
-    acc = 0
-    for i in range(m-1, -1, -1):
-        even = scale // ((4*i+1)*x**(4*i+1))
-        odd = scale // ((4*i+3)*x**(4*i+3))
-        acc += max(0, even-odd-1)
-    return acc
+    assert K_L * G <= 25 * N_L
+    assert 25 * N_U < (K_L + 1) * G
 
-def upper(x,scale,m,lo):
-    return lo + scale//((4*m+1)*x**(4*m+1)) + 2*m+1
+    # Projekt-Root bestimmen
+    script_dir = Path(__file__).resolve().parent
 
-def main():
-    if hasattr(sys,'set_int_max_str_digits'):sys.set_int_max_str_digits(0)
-    digits=int(sys.argv[1]) if len(sys.argv)>1 else 10000
-    if digits!=10000:raise ValueError('Dieses Zertifikat ist auf 10000 Stellen festgelegt')
-    G=10**10; S=10**digits; scale=S*G*G
-    m1=int((digits+25)/2.79)+5; m2=int((digits+25)/9.51)+5
-    a=lower(5,scale,m1); b=lower(239,scale,m2)
-    A=upper(5,scale,m1,a); B=upper(239,scale,m2,b)
-    low=max(0,16*a-4*B); high=max(0,16*A-4*b)+G
-    NL=low//G; NU=(high+G-1)//G; D=NL//G
-    assert NU//G==D and NU<(D+1)*G
-    pkg=Path(__file__).resolve().parent.parent/'Pi10000Cert'
-    pkg.mkdir(exist_ok=True)
-    (pkg/'Data.lean').write_text('namespace Pi10000Cert\n'+''.join(f'def {name} : ℕ := {horner(value)}\n' for name,value in [('certM1',m1),('certM2',m2),('certS',S),('certNL',NL),('certNU',NU),('certPiDigits',D)])+'end Pi10000Cert\n',encoding='utf-8')
-    print('Data.lean erzeugt; Certificate.lean muss mit dem aktuellen MachinBounds.lean abgestimmt werden.')
-if __name__=='__main__':main()
+    if (script_dir / "lakefile.toml").is_file():
+        root_dir = script_dir
+    elif (script_dir.parent / "lakefile.toml").is_file():
+        root_dir = script_dir.parent
+    else:
+        raise FileNotFoundError(
+            "Projekt-Root mit lakefile.toml nicht gefunden"
+        )
+
+    data_file = root_dir / "Data.lean"
+
+    # Zertifikatsdaten erzeugen
+    with data_file.open("w", encoding="utf-8") as f:
+        f.write("namespace Pi10000Cert\n\n")
+
+        f.write(f"def certM1 : ℕ := {m1}\n")
+        f.write(f"def certM2 : ℕ := {m2}\n\n")
+
+        f.write(
+            f"def certS : ℕ :=\n"
+            f"  {to_lean_horner_100(S)}\n\n"
+        )
+
+        f.write(
+            f"def certNL : ℕ :=\n"
+            f"  {to_lean_horner_100(N_L)}\n\n"
+        )
+
+        f.write(
+            f"def certNU : ℕ :=\n"
+            f"  {to_lean_horner_100(N_U)}\n\n"
+        )
+
+        f.write(
+            f"def certPiDigits : ℕ :=\n"
+            f"  {to_lean_horner_100(pi_floor_L)}\n\n"
+        )
+
+        f.write(
+            f"def certK : ℕ :=\n"
+            f"  {to_lean_horner_100(K_L)}\n\n"
+        )
+
+        f.write("end Pi10000Cert\n")
+
+    print(f"Zertifikatsdaten erzeugt: {data_file}")
