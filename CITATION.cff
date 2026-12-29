@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "Wenn Sie diese formale Verifikation oder den Code verwenden, zitieren Sie sie bitte wie folgt."
-title: "Quadratur des Kreises – Konstruktive Verifikation (10.000 Stellen, ohne Real.pi)"
+title: Pi10000Cert: Formal Certification of 10,000 Decimal Digits of Pi and P_10000 in Lean 4"
 type: software
 authors:
   - family-names: "Duraku"
