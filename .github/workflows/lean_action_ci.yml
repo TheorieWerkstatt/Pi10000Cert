@@ -13,3 +13,5 @@ jobs:
       - name: Generate 10,000-digit pi and 25*pi certificate
         run: python3 generate_bounds.py 10000
       - uses: leanprover/lean-action@v1
+        with:
+          auto-config: true
