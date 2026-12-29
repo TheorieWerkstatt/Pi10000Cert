@@ -1,30 +1,75 @@
-# Zertifikatsdaten für 25*pi erzeugen
+import Mathlib
+import MachinBounds
 
-    data_file = root / "Data.lean"
+namespace Pi10000Cert
 
-    values = {
-        "certM1": m1,
-        "certM2": m2,
-        "certS": S,
-        "certNL": NL,
-        "certNU": NU,
-        "certPiDigits": pi_digits,
-        "certK": K,
-    }
+/--
+Anzahl der Taylor-Paare fuer arctan(1/5).
+-/
+def certM1 : ℕ := 3590
 
-    with data_file.open("w", encoding="utf-8") as f:
+/--
+Anzahl der Taylor-Paare fuer arctan(1/239).
+-/
+def certM2 : ℕ := 1060
 
-        f.write("import Mathlib.Data.Nat.Basic\n\n")
+/--
+Dezimalskalierung fuer 10000 Nachkommastellen.
+-/
+def certS : ℕ :=
+  10 ^ 10000
 
-        f.write("namespace Pi10000Cert\n\n")
+/--
+Zehn zusaetzliche Schutzstellen.
+-/
+def certG : ℕ :=
+  10 ^ 10
 
-        for name, value in values.items():
+/--
+Interne Skalierung mit insgesamt
+zwanzig Schutzstellen.
+-/
+def certScale : ℕ :=
+  (certS * certG) * certG
 
-            f.write(
-                f"def {name} : ℕ :=\n"
-                f"  {to_lean_horner_100(value)}\n\n"
-            )
+/--
+Untere Machin-Schranke.
+-/
+def certRawLow : ℕ :=
+  16 * arctanLowerScaled 5 certScale certM1 -
+  4 * arctanUpperScaled 239 certScale certM2
 
-        f.write("end Pi10000Cert\n")
+/--
+Obere Machin-Schranke.
+-/
+def certRawHigh : ℕ :=
+  16 * arctanUpperScaled 5 certScale certM1 -
+  4 * arctanLowerScaled 239 certScale certM2 +
+  certG
 
-    print("Data.lean erfolgreich erzeugt.")
+/--
+Untere ganzzahlige Pi-Schranke.
+-/
+def certNL : ℕ :=
+  certRawLow / certG
+
+/--
+Obere ganzzahlige Pi-Schranke.
+-/
+def certNU : ℕ :=
+  (certRawHigh + certG - 1) / certG
+
+/--
+Ganzzahliger Anteil der skalierten Pi-Schranke.
+-/
+def certPiDigits : ℕ :=
+  certNL / certG
+
+/--
+Zertifikatskandidat fuer
+floor(25 * pi * 10^10000).
+-/
+def certK : ℕ :=
+  (25 * certNL) / certG
+
+end Pi10000Cert
