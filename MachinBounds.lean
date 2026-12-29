@@ -1,6 +1,6 @@
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
-import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 namespace Pi10000Cert
 
@@ -121,7 +121,7 @@ lemma arctan_rem_nonneg (u : ℝ) (hu : 0 ≤ u) (n : ℕ) :
     have h_slope_nonneg : 0 ≤ f u / u := by
       rw [← hc]
       positivity
-    nlinarith [div_mul_cancel₀ (f u) (ne_of_gt hu_pos)]
+    exact (div_nonneg_iff.mp h_slope_nonneg).resolve_right (fun h => by linarith [h.2]) |>.1
 
 lemma arctan_inv_le_even (x m : ℕ) (hx : 2 ≤ x) :
     Real.arctan ((x : ℝ)⁻¹) ≤ arctanPartialReal x (2 * m + 1) := by
@@ -205,13 +205,7 @@ lemma arctan_lower_loop_ge (x scale k acc : ℕ) (hx : 0 < x) :
       have h_pair : (scale : ℝ) / ((2 * (2 * k) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k) + 1)) -
           (scale : ℝ) / ((2 * (2 * k + 1) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k + 1) + 1)) ≤
           ((arctanTerm x scale (2 * k) - (arctanTerm x scale (2 * k + 1) + 1) : ℕ) : ℝ) + 2 := by
-        calc (scale : ℝ) / ((2 * (2 * k) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k) + 1)) -
-              (scale : ℝ) / ((2 * (2 * k + 1) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k + 1) + 1))
-            ≤ ((arctanTerm x scale (2 * k) : ℝ) + 1) - (arctanTerm x scale (2 * k + 1) : ℝ) :=
-              sub_le_sub h_even h_odd
-          _ = ((arctanTerm x scale (2 * k) : ℝ) - ((arctanTerm x scale (2 * k + 1) : ℝ) + 1)) + 2 := by ring
-          _ ≤ ((arctanTerm x scale (2 * k) - (arctanTerm x scale (2 * k + 1) + 1) : ℕ) : ℝ) + 2 :=
-              add_le_add_left h_sub 2
+        linarith
       have h_ih := ih (acc + (arctanTerm x scale (2 * k) - (arctanTerm x scale (2 * k + 1) + 1)))
       rw [Nat.cast_add] at h_ih
       have h_step : (acc : ℝ) + (scale : ℝ) * arctanPartialReal x (2 * (k + 1)) =
@@ -219,21 +213,8 @@ lemma arctan_lower_loop_ge (x scale k acc : ℕ) (hx : 0 < x) :
           ((scale : ℝ) / ((2 * (2 * k) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k) + 1)) -
            (scale : ℝ) / ((2 * (2 * k + 1) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k + 1) + 1))) := by
         rw [arctanPartialReal_add_two]; ring
-      calc (acc : ℝ) + (scale : ℝ) * arctanPartialReal x (2 * (k + 1))
-          = ((acc : ℝ) + (scale : ℝ) * arctanPartialReal x (2 * k)) +
-            ((scale : ℝ) / ((2 * (2 * k) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k) + 1)) -
-             (scale : ℝ) / ((2 * (2 * k + 1) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k + 1) + 1))) := h_step
-        _ ≤ ((acc : ℝ) + (scale : ℝ) * arctanPartialReal x (2 * k)) +
-            (((arctanTerm x scale (2 * k) - (arctanTerm x scale (2 * k + 1) + 1) : ℕ) : ℝ) + 2) :=
-              add_le_add_right h_pair _
-        _ = ((acc : ℝ) + ((arctanTerm x scale (2 * k) - (arctanTerm x scale (2 * k + 1) + 1) : ℕ) : ℝ) +
-            (scale : ℝ) * arctanPartialReal x (2 * k)) + 2 := by ring
-        _ ≤ ((arctanLowerLoop x scale k (acc + (arctanTerm x scale (2 * k) - (arctanTerm x scale (2 * k + 1) + 1))) : ℕ) : ℝ) +
-            2 * (k : ℝ) + 2 := add_le_add_left h_ih 2
-        _ = (arctanLowerLoop x scale k (acc + (arctanTerm x scale (2 * k) - (arctanTerm x scale (2 * k + 1) + 1))) : ℝ) +
-            2 * ((k + 1 : ℕ) : ℝ) := by
-              push_cast
-              ring
+      have h_cast_k : 2 * ((k + 1 : ℕ) : ℝ) = 2 * (k : ℝ) + 2 := by push_cast; ring
+      linarith
 lemma arctan_scaled_bounds (x scale m : ℕ) (hx : 2 ≤ x) :
     (arctanLowerScaled x scale m : ℝ) ≤ (scale : ℝ) * Real.arctan ((x : ℝ)⁻¹) ∧
     (scale : ℝ) * Real.arctan ((x : ℝ)⁻¹) ≤ (arctanUpperScaled x scale m : ℝ) := by
@@ -264,16 +245,14 @@ lemma arctan_scaled_bounds (x scale m : ℕ) (hx : 2 ≤ x) :
           by_cases h_ge : arctanTerm x scale (2 * k + 1) + 1 ≤ arctanTerm x scale (2 * k)
           · rw [Nat.cast_sub h_ge, Nat.cast_add, Nat.cast_one]; linarith
           · rw [Nat.sub_eq_zero_of_le (le_of_lt (Nat.lt_of_not_le h_ge)), Nat.cast_zero]; exact h_pair_real
-        calc (arctanLowerLoop x scale k (acc + (arctanTerm x scale (2 * k) - (arctanTerm x scale (2 * k + 1) + 1))) : ℝ)
-            ≤ ((acc + (arctanTerm x scale (2 * k) - (arctanTerm x scale (2 * k + 1) + 1)) : ℕ) : ℝ) +
-              (scale : ℝ) * arctanPartialReal x (2 * k) := ih _
-          _ = (acc : ℝ) + ((arctanTerm x scale (2 * k) - (arctanTerm x scale (2 * k + 1) + 1) : ℕ) : ℝ) +
-              (scale : ℝ) * arctanPartialReal x (2 * k) := by rw [Nat.cast_add]
-          _ ≤ (acc : ℝ) + ((scale : ℝ) / ((2 * (2 * k) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k) + 1)) -
-              (scale : ℝ) / ((2 * (2 * k + 1) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k + 1) + 1))) +
-              (scale : ℝ) * arctanPartialReal x (2 * k) := by linarith
-          _ = (acc : ℝ) + (scale : ℝ) * arctanPartialReal x (2 * (k + 1)) := by
-              rw [arctanPartialReal_add_two]; ring
+        have h_ih := ih (acc + (arctanTerm x scale (2 * k) - (arctanTerm x scale (2 * k + 1) + 1)))
+        rw [Nat.cast_add] at h_ih
+        have h_step : (acc : ℝ) + (scale : ℝ) * arctanPartialReal x (2 * (k + 1)) =
+            (acc : ℝ) + ((scale : ℝ) / ((2 * (2 * k) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k) + 1)) -
+            (scale : ℝ) / ((2 * (2 * k + 1) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k + 1) + 1))) +
+            (scale : ℝ) * arctanPartialReal x (2 * k) := by
+          rw [arctanPartialReal_add_two]; ring
+        linarith
   constructor
   · have h1 := h_loop m 0; simp only [Nat.cast_zero, zero_add] at h1
     exact le_trans h1 (mul_le_mul_of_nonneg_left (arctan_inv_ge_odd x m hx) h_scale_nonneg)
@@ -388,3 +367,9 @@ theorem machin_pi_bounds (S : ℕ) (hS : 0 < S) (N_L N_U m1 m2 : ℕ)
     h_low_nat h_high_nat
 
 end Pi10000Cert
+
+
+
+
+
+
