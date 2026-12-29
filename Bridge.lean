@@ -3,8 +3,7 @@ import Certificate
 namespace Pi10000Cert
 
 /--
-Die entscheidende Ungleichung:
-
+Hauptzertifikat:
 K ≤ 25 * π * 10^10000 < K + 1
 -/
 theorem main_25pi_bounds :
@@ -15,10 +14,31 @@ theorem main_25pi_bounds :
   cert_25pi_bounds
 
 /--
-Exakte Zertifizierung von P_10000.
+Exakter ganzzahliger Anteil von 25π · 10^10000.
+-/
+theorem main_25pi_floor :
+    ⌊25 * Real.pi * (certS : ℝ)⌋₊ = certK :=
+  floor_25pi_exact
+
+/--
+Zertifizierung von P_10000.
 -/
 theorem main_P_10000_certified :
     P_10000 = (certK : ℝ) / (certS : ℝ) :=
   P_10000_eq_certK
 
 /--
+Ganzzahliger Anteil von π · 10^10000.
+-/
+theorem main_pi_10000_digits :
+    ⌊Real.pi * (certS : ℝ)⌋₊ = certPiDigits :=
+  pi_10000_digits_exact
+
+/--
+Extraktion der k-ten Nachkommastelle von π.
+Gültiger Bereich: 1 ≤ k ≤ 10000.
+-/
+def piDigit (k : ℕ) : ℕ :=
+  (certPiDigits / (10 ^ (10000 - k))) % 10
+
+end Pi10000Cert
