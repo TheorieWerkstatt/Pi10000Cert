@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "Wenn Sie diese formale Verifikation oder den Code verwenden, zitieren Sie sie bitte wie folgt."
-title: Pi10000Cert: Formal Certification of 10,000 Decimal Digits of Pi and P_10000 in Lean 4"
+title: "Pi10000Cert: Formal Lean 4 Certification of 10,000 Decimal Digits of Pi and P_10000"
 type: software
 authors:
   - family-names: "Duraku"
