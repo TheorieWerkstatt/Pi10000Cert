@@ -2,30 +2,14 @@ name: Lean 4 CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [ main, master ]
   pull_request:
-  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install elan
-        shell: bash
-        run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-
-      - name: Generate lake manifest
-        shell: bash
-        run: |
-          export PATH="$HOME/.elan/bin:$PATH"
-          lake update
-          test -f lake-manifest.json
-
-      - name: Verify Lean project
-        uses: leanprover/lean-action@v1
+      - uses: actions/checkout@v4
+      - name: Generate 10,000-digit pi and 25*pi certificate
+        run: python3 generate_bounds.py 10000
+      - uses: leanprover/lean-action@v1
