@@ -1,6 +1,6 @@
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.MeanValue
 
 namespace Pi10000Cert
 
@@ -86,12 +86,13 @@ lemma hasDerivAt_arctan_rem (n : ℕ) (t : ℝ) :
   have h_sum : HasDerivAt
       (fun s => ∑ k ∈ Finset.range n, (-1 : ℝ) ^ k * s ^ (2 * k + 1) / (2 * k + 1 : ℝ))
       (∑ k ∈ Finset.range n, (-1 : ℝ) ^ k * t ^ (2 * k)) t := by
-    refine HasDerivAt.fun_sum (fun k _ => ?_)
+    refine HasDerivAt.sum (fun k _ => ?_)
     have hk : (2 * (k : ℝ) + 1) ≠ 0 := by positivity
     have hd := ((hasDerivAt_pow (2 * k + 1) t).const_mul ((-1 : ℝ) ^ k)).div_const (2 * (k : ℝ) + 1)
     convert hd using 1
     simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
     field_simp
+    ring
   have h_sub := (Real.hasDerivAt_arctan t).sub h_sum
   convert h_sub.const_mul ((-1 : ℝ) ^ n) using 1
   have h_pos : (1 + t ^ 2 : ℝ) ≠ 0 := by positivity
@@ -136,6 +137,7 @@ lemma arctan_inv_le_even (x m : ℕ) (hx : 2 ≤ x) :
     intro k _
     rw [inv_pow]
     field_simp
+    ring
   rw [h_pow, h_sum_eq] at h
   linarith
 
@@ -152,6 +154,7 @@ lemma arctan_inv_ge_odd (x m : ℕ) (hx : 2 ≤ x) :
     intro k _
     rw [inv_pow]
     field_simp
+    ring
   rw [h_pow, h_sum_eq] at h
   linarith
 
@@ -367,9 +370,6 @@ theorem machin_pi_bounds (S : ℕ) (hS : 0 < S) (N_L N_U m1 m2 : ℕ)
     h_low_nat h_high_nat
 
 end Pi10000Cert
-
-
-
 
 
 
