@@ -12,6 +12,23 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate 10,000-digit pi and 25*pi certificate
         run: python3 generate_bounds.py 10000
+      - name: Repair manifest package URLs
+        run: |
+          python3 -c '
+          import json
+          with open("lake-manifest.json") as f:
+              data = json.load(f)
+          repos = {
+              "mathlib": "mathlib4",
+              "importGraph": "import-graph",
+              "proofwidgets": "ProofWidgets4",
+              "Qq": "quote4",
+              "Cli": "lean4-cli",
+          }
+          for p in data["packages"]:
+              repo = repos.get(p["name"], p["name"])
+              p["url"] = p["url"].rstrip("/") + "/" + p["scope"] + "/" + repo
+          with open("lake-manifest.json", "w") as f:
+              json.dump(data, f, indent=2)
+          '
       - uses: leanprover/lean-action@v1
-        with:
-          auto-config: true
