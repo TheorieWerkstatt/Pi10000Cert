@@ -2,13 +2,23 @@ import Certificate
 
 namespace Pi10000Cert
 
-/-- Zertifizierte Dezimalentwicklung von pi. -/
-theorem pi_10000_decimal_expansion :
-    ⌊Real.pi * (certS : ℝ)⌋₊ = certPiDigits :=
-  pi_10000_digits_exact
+/--
+Die entscheidende Ungleichung:
 
-/-- Extraktion einer Dezimalstelle. -/
-def piDigit (k : ℕ) : ℕ :=
-  (certPiDigits / (10 ^ (10000 - k))) % 10
+K ≤ 25 * π * 10^10000 < K + 1
+-/
+theorem main_25pi_bounds :
+    (certK : ℝ) ≤
+      25 * Real.pi * (certS : ℝ) ∧
+    25 * Real.pi * (certS : ℝ) <
+      (certK : ℝ) + 1 :=
+  cert_25pi_bounds
 
-end Pi10000Cert
+/--
+Exakte Zertifizierung von P_10000.
+-/
+theorem main_P_10000_certified :
+    P_10000 = (certK : ℝ) / (certS : ℝ) :=
+  P_10000_eq_certK
+
+/--
