@@ -8,23 +8,28 @@ set_option maxRecDepth 4096
 set_option maxHeartbeats 800000
 
 /-!
-  Chunk-Zertifikatsarchitektur.
+  Pi10000Cert
 
-  Die Originaldefinitionen in MachinBounds.lean
-  bleiben unveraendert.
+  Rueckwaerts laufende Taylor-Blockpruefung.
 
-  Dieser erste Test prueft:
-  1. Exakte Taylor-Einzelschritte
-  2. Rueckwaerts laufende Blockberechnung
-  3. Zerlegung eines Gesamtlaufs
-  4. Verkettung gueltiger Bloecke
-  5. Axiom-Status
+  Ziele:
+  - Originale Machin-Rekursion erhalten
+  - Berechnung in Teilbloecke zerlegen
+  - Blockverkettung formal beweisen
+  - Kein native_decide
+  - Keine unbelegten Beweisschritte
+
+  Dies ist die isolierte Testfassung der
+  Zertifikatsarchitektur.
 
   Die numerischen Hauptzertifikate werden
-  erst nach erfolgreichem Test angebunden.
+  nach erfolgreicher Kompilierung angebunden.
 -/
 
-/-- Exakter Schritt aus arctanLowerLoop. -/
+/-!
+  1. Exakter Taylor-Einzelschritt
+-/
+
 abbrev taylorStep
     (x scale i acc : ℕ) : ℕ :=
   let evenTerm :=
@@ -33,7 +38,10 @@ abbrev taylorStep
     arctanTerm x scale (2 * i + 1)
   acc + (evenTerm - (oddTerm + 1))
 
-/-- Fuehrt eine begrenzte Anzahl Schritte rueckwaerts aus. -/
+/-!
+  2. Rueckwaerts laufende Blockfunktion
+-/
+
 def runTaylorBlock
     (x scale : ℕ) : ℕ → ℕ → ℕ → ℕ
   | _, 0, acc => acc
@@ -42,7 +50,10 @@ def runTaylorBlock
       runTaylorBlock x scale i s
         (taylorStep x scale i acc)
 
-/-- Exakte Uebereinstimmung mit der Originalrekursion. -/
+/-!
+  3. Aequivalenz zur Originalrekursion
+-/
+
 theorem runTaylorBlock_eq_arctanLowerLoop
     (x scale rem acc : ℕ) :
     runTaylorBlock x scale rem rem acc =
@@ -58,7 +69,16 @@ theorem runTaylorBlock_eq_arctanLowerLoop
           (taylorStep x scale i acc)
       exact ih _
 
-/-- Zerlegung in zwei aufeinanderfolgende Bloecke. -/
+/-!
+  4. Zerlegung eines Gesamtlaufs
+
+  Der erste Block verarbeitet s1 Schritte.
+  Der zweite Block verarbeitet s2 Schritte.
+
+  Voraussetzung:
+    s1 + s2 <= rem
+-/
+
 theorem runTaylorBlock_add
     (x scale rem s1 s2 acc : ℕ)
     (h : s1 + s2 ≤ rem) :
@@ -68,23 +88,37 @@ theorem runTaylorBlock_add
   induction s1 generalizing rem acc with
   | zero =>
       simp [runTaylorBlock]
-  | succ k ih =>
-      have hrem : 0 < rem := by omega
-      obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero
-        (Nat.ne_of_gt hrem)
-      have hk : k + s2 ≤ i := by omega
-      change
-        runTaylorBlock x scale i (k + s2)
-          (taylorStep x scale i acc) =
-        runTaylorBlock x scale
-          (i + 1 - (k + 1)) s2
-          (runTaylorBlock x scale i k
-            (taylorStep x scale i acc))
-      simpa only [Nat.succ_eq_add_one,
-        Nat.add_sub_add_right] using
-        ih i (taylorStep x scale i acc) hk
 
-/-- Ein zertifizierbarer Taylor-Block. -/
+  | succ k ih =>
+      cases rem with
+      | zero =>
+          omega
+
+      | succ i =>
+          have hk : k + s2 ≤ i := by
+            omega
+
+          have hstep :=
+            ih i
+              (taylorStep x scale i acc)
+              hk
+
+          change
+            runTaylorBlock x scale i (k + s2)
+              (taylorStep x scale i acc) =
+            runTaylorBlock x scale
+              (i + 1 - (k + 1)) s2
+              (runTaylorBlock x scale i k
+                (taylorStep x scale i acc))
+
+          simpa only [
+            Nat.succ_sub_succ_eq_sub
+          ] using hstep
+
+/-!
+  5. Datenstruktur eines Taylor-Blocks
+-/
+
 structure TaylorBlock where
   x : ℕ
   scale : ℕ
@@ -93,47 +127,72 @@ structure TaylorBlock where
   startValue : ℕ
   endValue : ℕ
 
-/-- Gueltigkeit eines Blocks. -/
+/-!
+  6. Gueltigkeitsbedingung
+-/
+
 abbrev ValidTaylorBlock
     (b : TaylorBlock) : Prop :=
   b.steps ≤ b.startRem ∧
   runTaylorBlock
-    b.x b.scale b.startRem
-    b.steps b.startValue = b.endValue
+    b.x
+    b.scale
+    b.startRem
+    b.steps
+    b.startValue =
+      b.endValue
 
-/-- Boolescher Checker ohne native_decide. -/
+/-!
+  7. Boolescher Block-Checker
+-/
+
 def checkTaylorBlock
     (b : TaylorBlock) : Bool :=
   decide (b.steps ≤ b.startRem) &&
   decide (
     runTaylorBlock
-      b.x b.scale b.startRem
-      b.steps b.startValue = b.endValue
+      b.x
+      b.scale
+      b.startRem
+      b.steps
+      b.startValue =
+        b.endValue
   )
 
-/-- Soundness des Checkers. -/
+/-!
+  8. Soundness des Checkers
+-/
+
 theorem checkTaylorBlock_sound
     (b : TaylorBlock)
     (h : checkTaylorBlock b = true) :
     ValidTaylorBlock b := by
   unfold checkTaylorBlock at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [
+    Bool.and_eq_true,
+    decide_eq_true_eq
+  ] at h
   exact h
 
-/--
-  Kette mit expliziter Schrittzahl.
+/-!
+  9. Gueltige Blockkette
 
-  Die Konstruktoren stellen sicher:
-  - gleiche Parameter
+  Eine Kette besitzt:
+  - gleiche Taylor-Parameter
   - gueltige Einzelbloecke
-  - passende Akkumulatoren
-  - vollstaendige Schrittzerlegung
+  - passende Zwischenwerte
+  - passende Restindizes
+  - eine begrenzte Gesamtschrittzahl
 -/
+
 inductive ValidChain (x scale : ℕ) :
     ℕ → ℕ → ℕ → ℕ →
     List TaylorBlock → Prop
+
   | nil (rem val : ℕ) :
-      ValidChain x scale rem 0 val val []
+      ValidChain x scale
+        rem 0 val val []
+
   | cons
       (b : TaylorBlock)
       (bs : List TaylorBlock)
@@ -141,58 +200,159 @@ inductive ValidChain (x scale : ℕ) :
       (hx : b.x = x)
       (hs : b.scale = scale)
       (hv : ValidTaylorBlock b)
-      (ht : ValidChain x scale
-        (b.startRem - b.steps)
-        tailSteps b.endValue endVal bs)
-      (hbound : b.steps + tailSteps ≤ b.startRem) :
+      (ht :
+        ValidChain x scale
+          (b.startRem - b.steps)
+          tailSteps
+          b.endValue
+          endVal
+          bs)
+      (hbound :
+        b.steps + tailSteps ≤ b.startRem) :
       ValidChain x scale
         b.startRem
         (b.steps + tailSteps)
-        b.startValue endVal (b :: bs)
+        b.startValue
+        endVal
+        (b :: bs)
 
-/-- Eine gueltige Kette beweist ihren Gesamtlauf. -/
+/-!
+  10. Kettenbeweis
+
+  Eine gueltige Kette beweist die
+  entsprechende gesamte Blockberechnung.
+-/
+
 theorem ValidChain.to_runTaylorBlock
     {x scale rem steps startVal endVal : ℕ}
     {bs : List TaylorBlock}
-    (h : ValidChain x scale
-      rem steps startVal endVal bs) :
-    runTaylorBlock x scale rem steps startVal =
-      endVal := by
-  induction h with
-  | nil rem val =>
-      rfl
-  | cons b bs tailSteps endVal hx hs hv ht hbound ih =>
-      rcases hv with ⟨hsteps, hrun⟩
-      subst hx
-      subst hs
-      rw [runTaylorBlock_add
-        x scale b.startRem b.steps
-        tailSteps b.startValue hbound]
-      rw [hrun]
-      exact ih
+    (h :
+      ValidChain x scale
+        rem steps startVal endVal bs) :
+    runTaylorBlock
+      x scale rem steps startVal =
+        endVal := by
 
-/--
-  Eine vollstaendige Kette beweist
-  die Originalberechnung.
+  induction h with
+
+  | nil rem val =>
+      simp [runTaylorBlock]
+
+  | cons b bs tailSteps endVal
+      hx hs hv ht hbound ih =>
+
+      rcases hv with ⟨hsteps, hrun⟩
+
+      have hsplit :
+          runTaylorBlock
+            b.x b.scale b.startRem
+            (b.steps + tailSteps)
+            b.startValue =
+          runTaylorBlock
+            b.x b.scale
+            (b.startRem - b.steps)
+            tailSteps
+            (runTaylorBlock
+              b.x b.scale
+              b.startRem
+              b.steps
+              b.startValue) := by
+        exact runTaylorBlock_add
+          b.x b.scale
+          b.startRem
+          b.steps
+          tailSteps
+          b.startValue
+          hbound
+
+      rw [← hx, ← hs]
+
+      rw [hsplit]
+
+      rw [hrun]
+
+      simpa only [hx, hs] using ih
+
+/-!
+  11. Verbindung zur Originalfunktion
+
+  Eine vollstaendige Kette von m
+  Schritten beweist das Ergebnis von
+  arctanLowerLoop.
 -/
+
 theorem ValidChain.to_arctanLowerLoop
     {x scale m endVal : ℕ}
     {bs : List TaylorBlock}
-    (h : ValidChain x scale
-      m m 0 endVal bs) :
+    (h :
+      ValidChain x scale
+        m m 0 endVal bs) :
     arctanLowerLoop x scale m 0 =
       endVal := by
-  rw [← runTaylorBlock_eq_arctanLowerLoop]
-  exact h.to_runTaylorBlock
+
+  have hrun :
+      runTaylorBlock x scale m m 0 =
+        endVal :=
+    h.to_runTaylorBlock
+
+  rw [runTaylorBlock_eq_arctanLowerLoop] at hrun
+
+  exact hrun
 
 /-!
-  Axiom-Audit.
+  12. Verbindung zu arctanLowerScaled
+-/
+
+theorem ValidChain.to_arctanLowerScaled
+    {x scale m endVal : ℕ}
+    {bs : List TaylorBlock}
+    (h :
+      ValidChain x scale
+        m m 0 endVal bs) :
+    arctanLowerScaled x scale m =
+      endVal := by
+
+  unfold arctanLowerScaled
+
+  exact h.to_arctanLowerLoop
+
+/-!
+  13. Symbolische obere Taylor-Schranke
+
+  Verwendet ausschliesslich die bereits
+  vorhandene Definition aus MachinBounds.
+-/
+
+theorem arctanUpperScaled_from_lower
+    (x scale m lowerValue : ℕ)
+    (h :
+      arctanLowerScaled x scale m =
+        lowerValue) :
+    arctanUpperScaled x scale m =
+      lowerValue +
+        arctanTerm x scale (2 * m) +
+        (m + 1) := by
+
+  unfold arctanUpperScaled
+
+  rw [h]
+
+/-!
+  14. Axiom-Audit
 -/
 
 #print axioms runTaylorBlock_eq_arctanLowerLoop
+
 #print axioms runTaylorBlock_add
+
 #print axioms checkTaylorBlock_sound
+
 #print axioms ValidChain.to_runTaylorBlock
+
 #print axioms ValidChain.to_arctanLowerLoop
+
+#print axioms ValidChain.to_arctanLowerScaled
+
+#print axioms arctanUpperScaled_from_lower
 
 end Pi10000Cert
