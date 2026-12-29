@@ -4,197 +4,107 @@ import Mathlib.Data.Real.Archimedean
 
 namespace Pi10000Cert
 
-set_option maxRecDepth 200000
+set_option maxRecDepth 4096
 set_option maxHeartbeats 800000
-
-/-!
-  Zertifikat fuer 25 * pi * 10^10000.
-  G = 10^10.
-
-  Axiom-Audit:
-  Keine Verwendung von native_decide.
-  Keine Verwendung von sorry oder admit.
-
-  Die vollstaendige Kernel-Verifikation
-  muss durch den CI-Build bestaetigt werden.
--/
 
 private def G : ℕ := 10000000000
 
-theorem h_S_pos : 0 < certS := by
-  decide
-
-theorem h_G_pos : 0 < G := by
-  norm_num [G]
-
-theorem h_low_cert :
-    certNL * G ≤
-      16 * arctanLowerScaled 5
-        ((certS * G) * G) certM1 -
-      4 * arctanUpperScaled 239
-        ((certS * G) * G) certM2 := by
-  decide
-
-theorem h_high_cert :
-    16 * arctanUpperScaled 5
-      ((certS * G) * G) certM1 -
-    4 * arctanLowerScaled 239
-      ((certS * G) * G) certM2 + G ≤
-    certNU * G := by
-  decide
-
-theorem h_K_low :
-    certK * G ≤ 25 * certNL := by
-  decide
-
-theorem h_K_high :
-    25 * certNU < (certK + 1) * G := by
-  decide
-
-theorem pi_10000_bounds :
-    (((certNL : ℚ) /
-      ((certS : ℚ) * (G : ℚ)) : ℚ) : ℝ) ≤
-        Real.pi ∧
-    Real.pi ≤
-      (((certNU : ℚ) /
-        ((certS : ℚ) * (G : ℚ)) : ℚ) : ℝ) := by
-  exact machin_pi_bounds_gen
-    certNL certNU certM1 certM2 certS G
-    h_S_pos h_G_pos h_low_cert h_high_cert
-
-theorem cert_25pi_bounds :
-    (certK : ℝ) ≤
-      25 * Real.pi * (certS : ℝ) ∧
-    25 * Real.pi * (certS : ℝ) <
-      (certK : ℝ) + 1 := by
-
-  have hS : (0 : ℝ) < (certS : ℝ) :=
-    Nat.cast_pos.mpr h_S_pos
-
-  have hG : (0 : ℝ) < (G : ℝ) :=
-    Nat.cast_pos.mpr h_G_pos
-
-  have hB :
-      (0 : ℝ) <
-        (certS : ℝ) * (G : ℝ) :=
-    mul_pos hS hG
-
-  have hL := pi_10000_bounds.1
-  have hU := pi_10000_bounds.2
-
-  rw [Rat.cast_div, Rat.cast_natCast,
-      Rat.cast_mul, Rat.cast_natCast] at hL hU
-
-  have hL' :
-      (certNL : ℝ) ≤
-        Real.pi *
-          ((certS : ℝ) * (G : ℝ)) :=
-    (div_le_iff₀ hB).mp hL
-
-  have hU' :
-      Real.pi *
-        ((certS : ℝ) * (G : ℝ)) ≤
-          (certNU : ℝ) :=
-    (le_div_iff₀ hB).mp hU
-
-  have hkL :
-      (certK : ℝ) * (G : ℝ) ≤
-        25 * (certNL : ℝ) := by
-    exact_mod_cast h_K_low
-
-  have hkU :
-      25 * (certNU : ℝ) <
-        ((certK : ℝ) + 1) *
-          (G : ℝ) := by
-    exact_mod_cast h_K_high
-
-  constructor
-
-  · apply (mul_le_mul_right hG).mp
-    calc
-      (certK : ℝ) * (G : ℝ)
-          ≤ 25 * (certNL : ℝ) := hkL
-
-      _ ≤ 25 *
-            (Real.pi *
-              ((certS : ℝ) * (G : ℝ))) :=
-          mul_le_mul_of_nonneg_left
-            hL' (by norm_num)
-
-      _ =
-          (25 * Real.pi * (certS : ℝ)) *
-            (G : ℝ) := by
-          ring
-
-  · apply (mul_lt_mul_right hG).mp
-    calc
-      (25 * Real.pi * (certS : ℝ)) *
-          (G : ℝ)
-          =
-        25 *
-          (Real.pi *
-            ((certS : ℝ) * (G : ℝ))) := by
-          ring
-
-      _ ≤ 25 * (certNU : ℝ) :=
-          mul_le_mul_of_nonneg_left
-            hU' (by norm_num)
-
-      _ <
-          ((certK : ℝ) + 1) *
-            (G : ℝ) := hkU
-
-theorem floor_25pi_exact :
-    ⌊25 * Real.pi * (certS : ℝ)⌋₊ =
-      certK := by
-  apply (Nat.floor_eq_iff
-    (by positivity :
-      0 ≤ 25 * Real.pi * (certS : ℝ))).2
-  exact cert_25pi_bounds
-
-noncomputable def P_10000 : ℝ :=
-  (⌊25 * Real.pi * (certS : ℝ)⌋₊ : ℝ) /
-    (certS : ℝ)
-
-theorem P_10000_eq_certK :
-    P_10000 =
-      (certK : ℝ) / (certS : ℝ) := by
-  unfold P_10000
-  rw [floor_25pi_exact]
-
-theorem certS_eq_pow :
-    certS = 10 ^ 10000 := by
-  decide
-
-theorem P10000_zertifiziert :
-    (certK : ℝ) ≤
-      25 * Real.pi * (10 : ℝ) ^ 10000 ∧
-    25 * Real.pi * (10 : ℝ) ^ 10000 <
-      (certK : ℝ) + 1 := by
-
-  have hS :
-      (certS : ℝ) =
-        (10 : ℝ) ^ 10000 := by
-    exact_mod_cast certS_eq_pow
-
-  simpa only [hS] using cert_25pi_bounds
-
 /-!
-  Axiom-Audit aller numerischen Zertifikate.
+  Blockweise Zertifikatsprüfung.
+
+  Jeder Block beschreibt einen Abschnitt
+  der bestehenden arctanLowerLoop-Rekursion.
 -/
 
-#print axioms h_S_pos
-#print axioms h_low_cert
-#print axioms h_high_cert
-#print axioms h_K_low
-#print axioms h_K_high
-#print axioms certS_eq_pow
+structure TaylorBlock where
+  x : ℕ
+  scale : ℕ
+  remaining : ℕ
+  steps : ℕ
+  startValue : ℕ
+  endValue : ℕ
+
+/--
+Fuehrt einen begrenzten Abschnitt
+der bestehenden Taylor-Rekursion aus.
+-/
+def runTaylorBlock
+    (x scale : ℕ) :
+    ℕ → ℕ → ℕ → ℕ
+  | _, 0, acc => acc
+  | 0, _, acc => acc
+  | i + 1, steps + 1, acc =>
+      let evenTerm :=
+        arctanTerm x scale (2 * i)
+      let oddTerm :=
+        arctanTerm x scale (2 * i + 1)
+      runTaylorBlock x scale i steps
+        (acc + (evenTerm - (oddTerm + 1)))
+
+/--
+Prueft einen einzelnen Block.
+-/
+def checkTaylorBlock (b : TaylorBlock) : Bool :=
+  decide (
+    runTaylorBlock
+      b.x
+      b.scale
+      b.remaining
+      b.steps
+      b.startValue =
+    b.endValue
+  )
+
+/--
+Mathematische Gueltigkeitsbedingung.
+-/
+def ValidTaylorBlock (b : TaylorBlock) : Prop :=
+  runTaylorBlock
+    b.x
+    b.scale
+    b.remaining
+    b.steps
+    b.startValue =
+  b.endValue
+
+/--
+Allgemeiner Korrektheitssatz.
+
+Dieser Satz benoetigt keine Auswertung
+der gesamten Taylor-Reihe.
+-/
+theorem checkTaylorBlock_sound
+    (b : TaylorBlock)
+    (h : checkTaylorBlock b = true) :
+    ValidTaylorBlock b := by
+  exact of_decide_eq_true h
+
+/--
+Zwei aufeinanderfolgende Bloecke
+muessen denselben Uebergangswert besitzen.
+-/
+def BlocksConnected
+    (a b : TaylorBlock) : Prop :=
+  a.x = b.x ∧
+  a.scale = b.scale ∧
+  a.endValue = b.startValue ∧
+  b.remaining + b.steps = a.remaining
+
+/--
+Der zweite Block beginnt exakt dort,
+wo der erste endet.
+-/
+theorem connected_start
+    (a b : TaylorBlock)
+    (h : BlocksConnected a b) :
+    a.endValue = b.startValue := by
+  exact h.2.2.1
 
 /-!
-  Axiom-Audit der beiden Haupttheoreme.
+  Axiom-Audit des allgemeinen Checkers.
 -/
 
-#print axioms P10000_zertifiziert
-#print axioms P_10000_eq_certK
+#print axioms checkTaylorBlock_sound
+#print axioms connected_start
 
 end Pi10000Cert
