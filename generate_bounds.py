@@ -36,6 +36,7 @@ def arctan_lower_scaled(x: int, scale: int, m: int) -> int:
 def arctan_upper_from_lower(x: int, scale: int, m: int, lower_val: int) -> int:
     last_even = scale // ((2 * (2 * m) + 1) * pow(x, 2 * (2 * m) + 1))
     return lower_val + last_even + (2 * m + 1)
+
 def main():
     if hasattr(sys, "set_int_max_str_digits"):
         sys.set_int_max_str_digits(0)
@@ -244,3 +245,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
