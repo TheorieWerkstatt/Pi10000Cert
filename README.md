@@ -1,5 +1,7 @@
 Pi10000Cert
 
+[![DOI](https://zenodo.org/badge/github/1516847663.svg)](https://doi.org/10.5281/zenodo.25765910)
+
 Formale Verifikation der ersten 10.000 Nachkommastellen von π sowie der exakten rationalen Approximation \(P_{10000} = \frac{\lfloor 25\pi \cdot 10^{10000} \rfloor}{10^{10000}}\) in Lean 4 (v4.14.0) und Mathlib.
 
 Bewiesene Haupttheoreme
