@@ -20,4 +20,3 @@ jobs:
             lake update
           fi
       - uses: leanprover/lean-action@v1
-
