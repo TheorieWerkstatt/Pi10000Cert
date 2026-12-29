@@ -1,7 +1,0 @@
-theorem checkTaylorBlock_sound
-    (b : TaylorBlock)
-    (h : checkTaylorBlock b = true) :
-    ValidTaylorBlock b := by
-  unfold checkTaylorBlock at h
-  unfold ValidTaylorBlock
-  exact of_decide_eq_true h
