@@ -103,6 +103,7 @@ def main():
     cert_file = root_dir / "Certificate.lean"
 
     with open(data_file, "w", encoding="utf-8") as f:
+        f.write("import Mathlib.Data.Nat.Notation\n\n")
         f.write("namespace Pi10000Cert\n\n")
         f.write(f"/-- Zertifikatsdaten für {digits} Nachkommastellen von pi und K = ⌊25·π·10^{digits}⌋ -/\n")
         f.write(f"def certM1 : ℕ := {m1}\n")
@@ -116,7 +117,7 @@ def main():
     with open(cert_file, "w", encoding="utf-8") as f:
         f.write("import MachinBounds\n")
         f.write("import Data\n")
-        f.write("import Mathlib.Algebra.Order.Floor.Ring\n")
+        f.write("import Mathlib.Algebra.Order.Floor\n")
         f.write("import Mathlib.Data.Real.Archimedean\n\n")
         f.write("namespace Pi10000Cert\n\n")
         f.write("set_option maxRecDepth 200000\n")
