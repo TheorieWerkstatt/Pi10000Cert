@@ -1,0 +1,116 @@
+{
+  "version": "1.1.0",
+  "packagesDir": ".lake/packages",
+  "packages": [
+    {
+      "url": "https://github.com",
+      "type": "git",
+      "subDir": null,
+      "scope": "leanprover-community",
+      "rev": "2a050b216719a11e6c9f62796e250f194b4d7c12",
+      "name": "mathlib",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "v4.14.0",
+      "inherited": false,
+      "configFile": "lakefile.lean"
+    },
+    {
+      "url": "https://github.com",
+      "type": "git",
+      "subDir": null,
+      "scope": "leanprover-community",
+      "rev": "8e5cb8d424df4d2f849892425624115725600f15",
+      "name": "plausible",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "v4.14.0",
+      "inherited": true,
+      "configFile": "lakefile.toml"
+    },
+    {
+      "url": "https://github.com",
+      "type": "git",
+      "subDir": null,
+      "scope": "leanprover-community",
+      "rev": "d7557128321b55805962728301060215368a4d7c",
+      "name": "LeanSearchClient",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "main",
+      "inherited": true,
+      "configFile": "lakefile.toml"
+    },
+    {
+      "url": "https://github.com",
+      "type": "git",
+      "subDir": null,
+      "scope": "leanprover-community",
+      "rev": "c96401869916619b86e2e54dbb8e8488bd6dd19c",
+      "name": "importGraph",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "main",
+      "inherited": true,
+      "configFile": "lakefile.toml"
+    },
+    {
+      "url": "https://github.com",
+      "type": "git",
+      "subDir": null,
+      "scope": "leanprover-community",
+      "rev": "2b000e02d50394af686fb27fa19412767628725a",
+      "name": "proofwidgets",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "v0.0.48",
+      "inherited": true,
+      "configFile": "lakefile.lean"
+    },
+    {
+      "url": "https://github.com",
+      "type": "git",
+      "subDir": null,
+      "scope": "leanprover-community",
+      "rev": "8b60489052267281e80b8a85595600a70f62d68d",
+      "name": "aesop",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "v4.14.0",
+      "inherited": true,
+      "configFile": "lakefile.toml"
+    },
+    {
+      "url": "https://github.com",
+      "type": "git",
+      "subDir": null,
+      "scope": "leanprover-community",
+      "rev": "ad942fdf0b15c38bface6acbb01d63855a2519ac",
+      "name": "Qq",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "v4.14.0",
+      "inherited": true,
+      "configFile": "lakefile.lean"
+    },
+    {
+      "url": "https://github.com",
+      "type": "git",
+      "subDir": null,
+      "scope": "leanprover-community",
+      "rev": "d0c59732433a974090524861e265a3c745020810",
+      "name": "batteries",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "v4.14.0",
+      "inherited": true,
+      "configFile": "lakefile.toml"
+    },
+    {
+      "url": "https://github.com",
+      "type": "git",
+      "subDir": null,
+      "scope": "leanprover",
+      "rev": "0c8ea32a15a4f74143e4e1e107ba2c412adb90fd",
+      "name": "Cli",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "main",
+      "inherited": true,
+      "configFile": "lakefile.toml"
+    }
+  ],
+  "name": "Pi10000Cert",
+  "lakeDir": ".lake"
+}
