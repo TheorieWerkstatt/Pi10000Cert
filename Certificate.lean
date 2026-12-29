@@ -1,358 +1,270 @@
 import MachinBounds
 import Data
-import Mathlib.Tactic
+import Mathlib.Data.Real.Archimedean
 
 namespace Pi10000Cert
 
-set_option maxRecDepth 4096
+set_option maxRecDepth 200000
 set_option maxHeartbeats 800000
 
 /-!
-  Pi10000Cert
+  Zertifikat fuer 25 * pi * 10^10000.
 
-  Rueckwaerts laufende Taylor-Blockpruefung.
+  G = 10^10.
 
-  Ziele:
-  - Originale Machin-Rekursion erhalten
-  - Berechnung in Teilbloecke zerlegen
-  - Blockverkettung formal beweisen
-  - Kein native_decide
-  - Keine unbelegten Beweisschritte
+  Referenzfassung der vollstaendigen
+  mathematischen Hauptbeweiskette.
 
-  Dies ist die isolierte Testfassung der
-  Zertifikatsarchitektur.
+  Die numerischen Zertifikate verwenden
+  vorlaeufig native_decide.
 
-  Die numerischen Hauptzertifikate werden
-  nach erfolgreicher Kompilierung angebunden.
+  Fuer einen Axiom-Audit ohne
+  Lean.ofReduceBool muessen diese
+  Berechnungen durch kernelgepruefte
+  Teilzertifikate ersetzt werden.
 -/
+
+private def G : ℕ := 10000000000
 
 /-!
-  1. Exakter Taylor-Einzelschritt
+  1. Positivitaet
 -/
 
-abbrev taylorStep
-    (x scale i acc : ℕ) : ℕ :=
-  let evenTerm :=
-    arctanTerm x scale (2 * i)
-  let oddTerm :=
-    arctanTerm x scale (2 * i + 1)
-  acc + (evenTerm - (oddTerm + 1))
+theorem h_S_pos :
+    0 < certS := by
+  native_decide
+
+theorem h_G_pos :
+    0 < G := by
+  norm_num [G]
 
 /-!
-  2. Rueckwaerts laufende Blockfunktion
+  2. Unteres Machin-Zertifikat
 -/
 
-def runTaylorBlock
-    (x scale : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | _, 0, acc => acc
-  | 0, _ + 1, acc => acc
-  | i + 1, s + 1, acc =>
-      runTaylorBlock x scale i s
-        (taylorStep x scale i acc)
+theorem h_low_cert :
+    certNL * G ≤
+      16 * arctanLowerScaled 5
+        ((certS * G) * G) certM1 -
+      4 * arctanUpperScaled 239
+        ((certS * G) * G) certM2 := by
+  native_decide
 
 /-!
-  3. Aequivalenz zur Originalrekursion
+  3. Oberes Machin-Zertifikat
 -/
 
-theorem runTaylorBlock_eq_arctanLowerLoop
-    (x scale rem acc : ℕ) :
-    runTaylorBlock x scale rem rem acc =
-      arctanLowerLoop x scale rem acc := by
-  induction rem generalizing acc with
-  | zero =>
-      rfl
-  | succ i ih =>
-      change
-        runTaylorBlock x scale i i
-          (taylorStep x scale i acc) =
-        arctanLowerLoop x scale i
-          (taylorStep x scale i acc)
-      exact ih _
+theorem h_high_cert :
+    16 * arctanUpperScaled 5
+      ((certS * G) * G) certM1 -
+    4 * arctanLowerScaled 239
+      ((certS * G) * G) certM2 + G ≤
+    certNU * G := by
+  native_decide
 
 /-!
-  4. Zerlegung eines Gesamtlaufs
-
-  Der erste Block verarbeitet s1 Schritte.
-  Der zweite Block verarbeitet s2 Schritte.
-
-  Voraussetzung:
-    s1 + s2 <= rem
+  4. Ganzzahlzertifikate
 -/
 
-theorem runTaylorBlock_add
-    (x scale rem s1 s2 acc : ℕ)
-    (h : s1 + s2 ≤ rem) :
-    runTaylorBlock x scale rem (s1 + s2) acc =
-      runTaylorBlock x scale (rem - s1) s2
-        (runTaylorBlock x scale rem s1 acc) := by
-  induction s1 generalizing rem acc with
-  | zero =>
-      simp [runTaylorBlock]
+theorem h_K_low :
+    certK * G ≤ 25 * certNL := by
+  native_decide
 
-  | succ k ih =>
-      cases rem with
-      | zero =>
-          omega
-
-      | succ i =>
-          have hk : k + s2 ≤ i := by
-            omega
-
-          have hstep :=
-            ih i
-              (taylorStep x scale i acc)
-              hk
-
-          change
-            runTaylorBlock x scale i (k + s2)
-              (taylorStep x scale i acc) =
-            runTaylorBlock x scale
-              (i + 1 - (k + 1)) s2
-              (runTaylorBlock x scale i k
-                (taylorStep x scale i acc))
-
-          simpa only [
-            Nat.succ_sub_succ_eq_sub
-          ] using hstep
+theorem h_K_high :
+    25 * certNU < (certK + 1) * G := by
+  native_decide
 
 /-!
-  5. Datenstruktur eines Taylor-Blocks
+  5. Rationale Pi-Schranken
 -/
 
-structure TaylorBlock where
-  x : ℕ
-  scale : ℕ
-  startRem : ℕ
-  steps : ℕ
-  startValue : ℕ
-  endValue : ℕ
+theorem pi_10000_bounds :
+    (((certNL : ℚ) /
+      ((certS : ℚ) * (G : ℚ)) : ℚ) : ℝ) ≤
+        Real.pi ∧
+    Real.pi ≤
+      (((certNU : ℚ) /
+        ((certS : ℚ) * (G : ℚ)) : ℚ) : ℝ) := by
+
+  exact machin_pi_bounds_gen
+    certNL
+    certNU
+    certM1
+    certM2
+    certS
+    G
+    h_S_pos
+    h_G_pos
+    h_low_cert
+    h_high_cert
 
 /-!
-  6. Gueltigkeitsbedingung
+  6. Zertifiziertes Intervall fuer 25*pi
 -/
 
-abbrev ValidTaylorBlock
-    (b : TaylorBlock) : Prop :=
-  b.steps ≤ b.startRem ∧
-  runTaylorBlock
-    b.x
-    b.scale
-    b.startRem
-    b.steps
-    b.startValue =
-      b.endValue
+theorem cert_25pi_bounds :
+    (certK : ℝ) ≤
+      25 * Real.pi * (certS : ℝ) ∧
+    25 * Real.pi * (certS : ℝ) <
+      (certK : ℝ) + 1 := by
+
+  have hS :
+      (0 : ℝ) < (certS : ℝ) :=
+    Nat.cast_pos.mpr h_S_pos
+
+  have hG :
+      (0 : ℝ) < (G : ℝ) :=
+    Nat.cast_pos.mpr h_G_pos
+
+  have hB :
+      (0 : ℝ) <
+        (certS : ℝ) * (G : ℝ) :=
+    mul_pos hS hG
+
+  have hL := pi_10000_bounds.1
+  have hU := pi_10000_bounds.2
+
+  rw [
+    Rat.cast_div,
+    Rat.cast_natCast,
+    Rat.cast_mul,
+    Rat.cast_natCast
+  ] at hL hU
+
+  have hL' :
+      (certNL : ℝ) ≤
+        Real.pi *
+          ((certS : ℝ) * (G : ℝ)) :=
+    (div_le_iff₀ hB).mp hL
+
+  have hU' :
+      Real.pi *
+        ((certS : ℝ) * (G : ℝ)) ≤
+          (certNU : ℝ) :=
+    (le_div_iff₀ hB).mp hU
+
+  have hkL :
+      (certK : ℝ) * (G : ℝ) ≤
+        25 * (certNL : ℝ) := by
+    exact_mod_cast h_K_low
+
+  have hkU :
+      25 * (certNU : ℝ) <
+        ((certK : ℝ) + 1) *
+          (G : ℝ) := by
+    exact_mod_cast h_K_high
+
+  constructor
+
+  · apply (mul_le_mul_right hG).mp
+
+    calc
+      (certK : ℝ) * (G : ℝ)
+          ≤ 25 * (certNL : ℝ) := hkL
+
+      _ ≤ 25 *
+            (Real.pi *
+              ((certS : ℝ) * (G : ℝ))) :=
+          mul_le_mul_of_nonneg_left
+            hL' (by norm_num)
+
+      _ =
+          (25 * Real.pi * (certS : ℝ)) *
+            (G : ℝ) := by
+          ring
+
+  · apply (mul_lt_mul_right hG).mp
+
+    calc
+      (25 * Real.pi * (certS : ℝ)) *
+          (G : ℝ)
+          =
+        25 *
+          (Real.pi *
+            ((certS : ℝ) * (G : ℝ))) := by
+          ring
+
+      _ ≤ 25 * (certNU : ℝ) :=
+          mul_le_mul_of_nonneg_left
+            hU' (by norm_num)
+
+      _ <
+          ((certK : ℝ) + 1) *
+            (G : ℝ) := hkU
 
 /-!
-  7. Boolescher Block-Checker
+  7. Exakter ganzzahliger Anteil
 -/
 
-def checkTaylorBlock
-    (b : TaylorBlock) : Bool :=
-  decide (b.steps ≤ b.startRem) &&
-  decide (
-    runTaylorBlock
-      b.x
-      b.scale
-      b.startRem
-      b.steps
-      b.startValue =
-        b.endValue
-  )
+theorem floor_25pi_exact :
+    ⌊25 * Real.pi * (certS : ℝ)⌋₊ =
+      certK := by
+
+  apply (Nat.floor_eq_iff
+    (by positivity :
+      0 ≤ 25 * Real.pi * (certS : ℝ))).2
+
+  exact cert_25pi_bounds
 
 /-!
-  8. Soundness des Checkers
+  8. Definition des Festkommawertes
 -/
 
-theorem checkTaylorBlock_sound
-    (b : TaylorBlock)
-    (h : checkTaylorBlock b = true) :
-    ValidTaylorBlock b := by
-  unfold checkTaylorBlock at h
-  simp only [
-    Bool.and_eq_true,
-    decide_eq_true_eq
-  ] at h
-  exact h
+noncomputable def P_10000 : ℝ :=
+  (⌊25 * Real.pi * (certS : ℝ)⌋₊ : ℝ) /
+    (certS : ℝ)
 
 /-!
-  9. Gueltige Blockkette
-
-  Eine Kette besitzt:
-  - gleiche Taylor-Parameter
-  - gueltige Einzelbloecke
-  - passende Zwischenwerte
-  - passende Restindizes
-  - eine begrenzte Gesamtschrittzahl
+  9. Exakte Festkommagleichheit
 -/
 
-inductive ValidChain (x scale : ℕ) :
-    ℕ → ℕ → ℕ → ℕ →
-    List TaylorBlock → Prop
+theorem P_10000_eq_certK :
+    P_10000 =
+      (certK : ℝ) / (certS : ℝ) := by
 
-  | nil (rem val : ℕ) :
-      ValidChain x scale
-        rem 0 val val []
-
-  | cons
-      (b : TaylorBlock)
-      (bs : List TaylorBlock)
-      (tailSteps endVal : ℕ)
-      (hx : b.x = x)
-      (hs : b.scale = scale)
-      (hv : ValidTaylorBlock b)
-      (ht :
-        ValidChain x scale
-          (b.startRem - b.steps)
-          tailSteps
-          b.endValue
-          endVal
-          bs)
-      (hbound :
-        b.steps + tailSteps ≤ b.startRem) :
-      ValidChain x scale
-        b.startRem
-        (b.steps + tailSteps)
-        b.startValue
-        endVal
-        (b :: bs)
+  unfold P_10000
+  rw [floor_25pi_exact]
 
 /-!
-  10. Kettenbeweis
-
-  Eine gueltige Kette beweist die
-  entsprechende gesamte Blockberechnung.
+  10. Nachweis der Dezimalskalierung
 -/
 
-theorem ValidChain.to_runTaylorBlock
-    {x scale rem steps startVal endVal : ℕ}
-    {bs : List TaylorBlock}
-    (h :
-      ValidChain x scale
-        rem steps startVal endVal bs) :
-    runTaylorBlock
-      x scale rem steps startVal =
-        endVal := by
-
-  induction h with
-
-  | nil rem val =>
-      simp [runTaylorBlock]
-
-  | cons b bs tailSteps endVal
-      hx hs hv ht hbound ih =>
-
-      rcases hv with ⟨hsteps, hrun⟩
-
-      have hsplit :
-          runTaylorBlock
-            b.x b.scale b.startRem
-            (b.steps + tailSteps)
-            b.startValue =
-          runTaylorBlock
-            b.x b.scale
-            (b.startRem - b.steps)
-            tailSteps
-            (runTaylorBlock
-              b.x b.scale
-              b.startRem
-              b.steps
-              b.startValue) := by
-        exact runTaylorBlock_add
-          b.x b.scale
-          b.startRem
-          b.steps
-          tailSteps
-          b.startValue
-          hbound
-
-      rw [← hx, ← hs]
-
-      rw [hsplit]
-
-      rw [hrun]
-
-      simpa only [hx, hs] using ih
+theorem certS_eq_pow :
+    certS = 10 ^ 10000 := by
+  native_decide
 
 /-!
-  11. Verbindung zur Originalfunktion
-
-  Eine vollstaendige Kette von m
-  Schritten beweist das Ergebnis von
-  arctanLowerLoop.
+  11. Haupttheorem
 -/
 
-theorem ValidChain.to_arctanLowerLoop
-    {x scale m endVal : ℕ}
-    {bs : List TaylorBlock}
-    (h :
-      ValidChain x scale
-        m m 0 endVal bs) :
-    arctanLowerLoop x scale m 0 =
-      endVal := by
+theorem P10000_zertifiziert :
+    (certK : ℝ) ≤
+      25 * Real.pi * (10 : ℝ) ^ 10000 ∧
+    25 * Real.pi * (10 : ℝ) ^ 10000 <
+      (certK : ℝ) + 1 := by
 
-  have hrun :
-      runTaylorBlock x scale m m 0 =
-        endVal :=
-    h.to_runTaylorBlock
+  have hS :
+      (certS : ℝ) =
+        (10 : ℝ) ^ 10000 := by
+    exact_mod_cast certS_eq_pow
 
-  rw [runTaylorBlock_eq_arctanLowerLoop] at hrun
-
-  exact hrun
+  simpa only [hS] using cert_25pi_bounds
 
 /-!
-  12. Verbindung zu arctanLowerScaled
+  12. Axiom-Audit
 -/
 
-theorem ValidChain.to_arctanLowerScaled
-    {x scale m endVal : ℕ}
-    {bs : List TaylorBlock}
-    (h :
-      ValidChain x scale
-        m m 0 endVal bs) :
-    arctanLowerScaled x scale m =
-      endVal := by
+#print axioms h_S_pos
+#print axioms h_low_cert
+#print axioms h_high_cert
+#print axioms h_K_low
+#print axioms h_K_high
+#print axioms certS_eq_pow
 
-  unfold arctanLowerScaled
-
-  exact h.to_arctanLowerLoop
-
-/-!
-  13. Symbolische obere Taylor-Schranke
-
-  Verwendet ausschliesslich die bereits
-  vorhandene Definition aus MachinBounds.
--/
-
-theorem arctanUpperScaled_from_lower
-    (x scale m lowerValue : ℕ)
-    (h :
-      arctanLowerScaled x scale m =
-        lowerValue) :
-    arctanUpperScaled x scale m =
-      lowerValue +
-        arctanTerm x scale (2 * m) +
-        (m + 1) := by
-
-  unfold arctanUpperScaled
-
-  rw [h]
-
-/-!
-  14. Axiom-Audit
--/
-
-#print axioms runTaylorBlock_eq_arctanLowerLoop
-
-#print axioms runTaylorBlock_add
-
-#print axioms checkTaylorBlock_sound
-
-#print axioms ValidChain.to_runTaylorBlock
-
-#print axioms ValidChain.to_arctanLowerLoop
-
-#print axioms ValidChain.to_arctanLowerScaled
-
-#print axioms arctanUpperScaled_from_lower
+#print axioms pi_10000_bounds
+#print axioms cert_25pi_bounds
+#print axioms floor_25pi_exact
+#print axioms P_10000_eq_certK
+#print axioms P10000_zertifiziert
 
 end Pi10000Cert
