@@ -15,8 +15,9 @@ jobs:
       - name: Ensure lake-manifest.json exists
         run: |
           if [ ! -f lake-manifest.json ]; then
-            curl https://githubusercontent.com -sSf | sh -s -- -y
+            curl https://githubusercontent.com -sSf | sh -s -- -y --default-toolchain none
             export PATH="$HOME/.elan/bin:$PATH"
             lake update
           fi
       - uses: leanprover/lean-action@v1
+
