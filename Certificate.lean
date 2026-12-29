@@ -12,16 +12,16 @@ set_option maxHeartbeats 800000
 
   G = 10^10.
 
-  Referenzfassung der vollstaendigen
-  mathematischen Hauptbeweiskette.
+  Hauptziel:
+    certK <= 25 * pi * 10^10000 < certK + 1
 
-  Die numerischen Zertifikate verwenden
-  vorlaeufig native_decide.
+  h_S_pos und certS_eq_pow:
+    Kernelpruefung mit decide.
 
-  Fuer einen Axiom-Audit ohne
-  Lean.ofReduceBool muessen diese
-  Berechnungen durch kernelgepruefte
-  Teilzertifikate ersetzt werden.
+  Vier numerische Hauptzertifikate:
+    Noch native_decide.
+
+  Axiom-Audit am Dateiende.
 -/
 
 private def G : ℕ := 10000000000
@@ -32,7 +32,8 @@ private def G : ℕ := 10000000000
 
 theorem h_S_pos :
     0 < certS := by
-  native_decide
+  unfold certS
+  decide
 
 theorem h_G_pos :
     0 < G := by
@@ -231,7 +232,8 @@ theorem P_10000_eq_certK :
 
 theorem certS_eq_pow :
     certS = 10 ^ 10000 := by
-  native_decide
+  unfold certS
+  decide
 
 /-!
   11. Haupttheorem
@@ -255,15 +257,20 @@ theorem P10000_zertifiziert :
 -/
 
 #print axioms h_S_pos
+#print axioms h_G_pos
+
 #print axioms h_low_cert
 #print axioms h_high_cert
+
 #print axioms h_K_low
 #print axioms h_K_high
+
 #print axioms certS_eq_pow
 
 #print axioms pi_10000_bounds
 #print axioms cert_25pi_bounds
 #print axioms floor_25pi_exact
+
 #print axioms P_10000_eq_certK
 #print axioms P10000_zertifiziert
 
