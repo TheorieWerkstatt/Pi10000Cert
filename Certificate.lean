@@ -5,47 +5,71 @@ import Pi10000Cert.Data
 namespace Pi10000Cert
 
 theorem machin_low_nat :
-    PiLowerInteger * 10 ^ 10 ≤
-      16 * arctanLowerScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) m1 -
-      4 * arctanUpperScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) m2 := by
+    certNL * 10 ^ 10 ≤
+      16 * arctanLowerScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) certM1 -
+      4 * arctanUpperScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) certM2 := by
   decide
 
 theorem machin_high_nat :
-    16 * arctanUpperScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) m1 -
-    4 * arctanLowerScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) m2 + 10 ^ 10 ≤
-    PiUpperInteger * 10 ^ 10 := by
+    16 * arctanUpperScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) certM1 -
+    4 * arctanLowerScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) certM2 + 10 ^ 10 ≤
+    certNU * 10 ^ 10 := by
   decide
 
+theorem machin_no_underflow :
+    4 * arctanUpperScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) certM2 ≤
+    16 * arctanLowerScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) certM1 := by
+  have h := machin_low_nat
+  omega
+
 theorem pi_lower_certified :
-    (((PiLowerInteger : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) ≤ Real.pi :=
-  (machin_pi_bounds PiLowerInteger PiUpperInteger m1 m2 machin_low_nat machin_high_nat).1
+    (((certNL : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) ≤ Real.pi :=
+  (machin_pi_bounds certNL certNU certM1 certM2 machin_low_nat machin_no_underflow machin_high_nat).1
 
 theorem pi_upper_certified :
-    Real.pi ≤ (((PiUpperInteger : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) :=
-  (machin_pi_bounds PiLowerInteger PiUpperInteger m1 m2 machin_low_nat machin_high_nat).2
+    Real.pi ≤ (((certNU : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) :=
+  (machin_pi_bounds certNL certNU certM1 certM2 machin_low_nat machin_no_underflow machin_high_nat).2
 
 theorem integer_lower_certified :
-    P10000Integer * 10 ^ 10 ≤ 25 * PiLowerInteger := by
+    certK * 10 ^ 10 ≤ 25 * certNL := by
   decide
 
 theorem integer_upper_certified :
-    25 * PiUpperInteger < (P10000Integer + 1) * 10 ^ 10 := by
+    25 * certNU < (certK + 1) * 10 ^ 10 := by
   decide
 
 /-- Vollständig ausgestelltes, parameterfreies Zertifikat für 25 * π * 10^10000 -/
 theorem P10000_zertifiziert :
-    (P10000Integer : ℝ) ≤
+    (certK : ℝ) ≤
       25 * Real.pi * (10 : ℝ) ^ 10000 ∧
     25 * Real.pi * (10 : ℝ) ^ 10000 <
-      (P10000Integer : ℝ) + 1 := by
+      (certK : ℝ) + 1 := by
   exact zertifikat_festkomma
-    P10000Integer
-    PiLowerInteger
-    PiUpperInteger
+    certK
+    certNL
+    certNU
     pi_lower_certified
     pi_upper_certified
     integer_lower_certified
     integer_upper_certified
+
+/-- Die unveränderliche Definition der Festkommazahl. -/
+noncomputable def P_10000 : ℝ :=
+  (⌊25 * Real.pi * (10 : ℝ) ^ 10000⌋₊ : ℝ) / (10 : ℝ) ^ 10000
+
+/-- Abrundung aus der zertifizierten strikten Einschließung. -/
+theorem floor_25pi_exact :
+    ⌊25 * Real.pi * (10 : ℝ) ^ 10000⌋₊ = certK := by
+  have h := P10000_zertifiziert
+  exact (Nat.floor_eq_iff (by positivity)).2 h
+
+/-- Die Definition ist genau der zertifizierte rationale Festkommawert. -/
+theorem P_10000_eq_certK :
+    P_10000 = (certK : ℝ) / (10 : ℝ) ^ 10000 := by
+  simp only [P_10000, floor_25pi_exact]
+
+#print axioms floor_25pi_exact
+#print axioms P_10000_eq_certK
 
 #print axioms P10000_zertifiziert
 
