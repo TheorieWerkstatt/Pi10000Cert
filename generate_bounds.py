@@ -2,8 +2,6 @@ import sys
 from pathlib import Path
 
 def to_lean_horner_100(n: int) -> str:
-    """Zerlegt eine beliebig große Ganzzahl in 100-stellige Dezimalblöcke (Base 10^100)
-    mit Zeilenumbrüchen, damit der Lean-4-Parser 10.000-stellige Zahlen sofort verarbeitet."""
     base = 10 ** 100
     if n < base:
         return str(n)
@@ -86,19 +84,23 @@ def main():
     assert K_L * G <= 25 * N_L
     assert 25 * N_U < (K_L + 1) * G
 
+    script_dir = Path(__file__).resolve().parent
+    if (script_dir / "lakefile.toml").exists():
+        root_dir = script_dir
+    elif (script_dir.parent / "lakefile.toml").exists():
+        root_dir = script_dir.parent
+    else:
+        raise FileNotFoundError("Abbruch: Keine lakefile.toml im Skript- oder Elternverzeichnis gefunden.")
+
     pi_str = str(pi_floor_L)
     k_str  = str(K_L)
     print(f"Erfolg! Alle {digits} Nachkommastellen von pi und K sind eindeutig zertifiziert.")
     print(f"pi Start: 3.{pi_str[1:51]}...")
     print(f"K  Start: {k_str[:52]}...")
 
-    script_dir = Path(__file__).resolve().parent
-    root_dir = script_dir if (script_dir / "lakefile.toml").exists() else script_dir.parent
-
     data_file = root_dir / "Data.lean"
     cert_file = root_dir / "Certificate.lean"
 
-    # 1. Schreibe Data.lean
     with open(data_file, "w", encoding="utf-8") as f:
         f.write("namespace Pi10000Cert\n\n")
         f.write(f"/-- Zertifikatsdaten für {digits} Nachkommastellen von pi und K = ⌊25·π·10^{digits}⌋ -/\n")
@@ -110,7 +112,6 @@ def main():
         f.write(f"def certPiDigits : ℕ :=\n  {to_lean_horner_100(pi_floor_L)}\n\n")
         f.write(f"def certK : ℕ :=\n  {to_lean_horner_100(K_L)}\n\n")
         f.write("end Pi10000Cert\n")
-    # 2. Schreibe Certificate.lean
     with open(cert_file, "w", encoding="utf-8") as f:
         f.write("import MachinBounds\n")
         f.write("import Data\n")
@@ -243,5 +244,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
