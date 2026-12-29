@@ -269,6 +269,9 @@ theorem machin_pi_bounds_gen (N_L N_U m1 m2 S_nat : ℕ) (hS : 0 < S_nat)
     (h_low_nat : N_L * 10 ^ 10 ≤
       16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
       4 * arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2)
+    (h_no_underflow :
+      4 * arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 ≤
+      16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1)
     (h_high_nat :
       16 * arctanUpperScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
       4 * arctanLowerScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 + 10 ^ 10 ≤
@@ -288,31 +291,13 @@ theorem machin_pi_bounds_gen (N_L N_U m1 m2 S_nat : ℕ) (hS : 0 < S_nat)
   constructor
   · rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_mul, Rat.cast_natCast, Rat.cast_pow, Rat.cast_ofNat]
     rw [div_le_iff₀ hB1_pos]
-    have h_sub : (((16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
-        4 * arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℕ) : ℝ)) ≤
-        16 * (arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 : ℝ) -
-        4 * (arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℝ) := by
-      by_cases h_ge : 4 * arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 ≤
-          16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1
-      · rw [Nat.cast_sub h_ge]; push_cast; linarith
-      · have h_zero : 16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
-            4 * arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 = 0 :=
-          Nat.sub_eq_zero_of_le (le_of_lt (Nat.lt_of_not_le h_ge))
-        rw [h_zero] at h_low_nat
-        simp only [h_zero, Nat.cast_zero]
-        have hNL0 : N_L = 0 := by
-          have : 0 < 10 ^ 10 := by decide
-          nlinarith
-        subst hNL0
-        simp only [Nat.cast_zero, zero_mul]
-        have : 0 ≤ 16 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 5⁻¹) -
-            4 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 239⁻¹) := by
-          have h_eq : 16 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 5⁻¹) -
-              4 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 239⁻¹) =
-              Real.pi * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10) := by rw [h_pi]; ring
-          rw [h_eq]
-          exact mul_nonneg (le_of_lt Real.pi_pos) (by positivity)
-        linarith
+      have h_sub : (((16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
+          4 * arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℕ) : ℝ)) =
+          16 * (arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 : ℝ) -
+          4 * (arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℝ) := by
+        rw [Nat.cast_sub h_no_underflow]
+        push_cast
+        ring
     have h_in : (N_L : ℝ) * (10 : ℝ) ^ 10 ≤
         (((16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
            4 * arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℕ) : ℝ)) := by
@@ -351,6 +336,9 @@ theorem machin_pi_bounds (N_L N_U m1 m2 : ℕ)
     (h_low_nat : N_L * 10 ^ 10 ≤
       16 * arctanLowerScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) m1 -
       4 * arctanUpperScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) m2)
+    (h_no_underflow :
+      4 * arctanUpperScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) m2 ≤
+      16 * arctanLowerScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) m1)
     (h_high_nat :
       16 * arctanUpperScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) m1 -
       4 * arctanLowerScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) m2 + 10 ^ 10 ≤
@@ -358,7 +346,7 @@ theorem machin_pi_bounds (N_L N_U m1 m2 : ℕ)
     (((N_L : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) ≤ Real.pi ∧
     Real.pi ≤ (((N_U : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) := by
   have h10 : 0 < 10 := Nat.zero_lt_succ 9
-  have h := machin_pi_bounds_gen N_L N_U m1 m2 S10000 (Nat.pow_pos h10) h_low_nat h_high_nat
+  have h := machin_pi_bounds_gen N_L N_U m1 m2 S10000 (Nat.pow_pos h10) h_low_nat h_no_underflow h_high_nat
   have hS_cast : ((S10000 : ℚ) : ℝ) = (10 : ℝ) ^ 10000 := by
     dsimp [S10000]
     rw [Rat.cast_natCast, Nat.cast_pow, Nat.cast_ofNat]
