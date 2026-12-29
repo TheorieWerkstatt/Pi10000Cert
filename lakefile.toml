@@ -1,7 +1,5 @@
+name = "Pi10000Cert"
 version = "0.1.0"
-
-keywords = ["math", "pi", "formal-verification", "lean4"]
-
 defaultTargets = ["Pi10000Cert"]
 
 [leanOptions]
