@@ -98,6 +98,7 @@ lemma hasDerivAt_arctan_rem (n : ℕ) (t : ℝ) :
       convert hd using 1
       simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
       field_simp
+      ring
     simpa only [Finset.sum_apply] using HasDerivAt.sum h_term
   have h_sub := (Real.hasDerivAt_arctan t).sub h_sum
   convert h_sub.const_mul ((-1 : ℝ) ^ n) using 1
@@ -106,6 +107,7 @@ lemma hasDerivAt_arctan_rem (n : ℕ) (t : ℝ) :
   have h_sign : (-1 : ℝ) ^ n * (-1 : ℝ) ^ n = 1 := by
     rw [← pow_add, ← two_mul, pow_mul]; norm_num
   field_simp
+  symm
   calc (-1 : ℝ) ^ n * (1 - (1 + t ^ 2) * ∑ k ∈ Finset.range n, (-1 : ℝ) ^ k * t ^ (2 * k))
       = (-1 : ℝ) ^ n * ((-1 : ℝ) ^ n * t ^ (2 * n)) := by rw [h_geom]; ring
     _ = ((-1 : ℝ) ^ n * (-1 : ℝ) ^ n) * t ^ (2 * n) := by ring
@@ -123,11 +125,13 @@ lemma arctan_rem_nonneg (u : ℝ) (hu : 0 ≤ u) (n : ℕ) :
     obtain ⟨c, _, hc⟩ := exists_hasDerivAt_eq_slope f (fun t => t ^ (2 * n) / (1 + t ^ 2)) hu_pos
       (fun t _ => (hasDerivAt_arctan_rem n t).continuousAt.continuousWithinAt)
       (fun t _ => hasDerivAt_arctan_rem n t)
-    rw [hf0, sub_zero] at hc
+    simp only [sub_zero] at hc
     have h_slope_nonneg : 0 ≤ f u / u := by
       rw [← hc]
       positivity
-    exact (div_nonneg_iff.mp h_slope_nonneg).resolve_right (by linarith) |>.1
+    rcases (div_nonneg_iff.mp h_slope_nonneg) with h | h
+    · exact h.1
+    · exact False.elim ((not_lt_of_ge h.2) hu_pos)
 
 lemma arctan_inv_le_even (x m : ℕ) (hx : 2 ≤ x) :
     Real.arctan ((x : ℝ)⁻¹) ≤ arctanPartialReal x (2 * m + 1) := by
@@ -226,7 +230,7 @@ lemma arctan_scaled_bounds (x scale m : ℕ) (hx : 2 ≤ x) :
   · have h_even_last := (term_bounds x scale (2 * m) hx_pos).2
     have h_ind : ∀ k (acc : ℕ),
         (acc : ℝ) + (scale : ℝ) * arctanPartialReal x (2 * k) ≤
-          (arctanLowerLoop x scale k acc : ℝ) + (k : ℝ) := by
+          (arctanLowerLoop x scale k acc : ℝ) + (2 * k : ℝ) := by
       intro k
       induction k with
       | zero => intro acc; simp [arctanLowerLoop, arctanPartialReal]
@@ -247,7 +251,7 @@ lemma arctan_scaled_bounds (x scale m : ℕ) (hx : 2 ≤ x) :
           push_cast at h_sub h_even h_odd
           linarith
     have h_diff : (scale : ℝ) * arctanPartialReal x (2 * m) ≤
-        (arctanLowerScaled x scale m : ℝ) + (m : ℝ) := by
+        (arctanLowerScaled x scale m : ℝ) + (2 * m : ℝ) := by
       simpa [arctanLowerScaled] using h_ind m 0
     have h_succ : arctanPartialReal x (2 * m + 1) =
         arctanPartialReal x (2 * m) +
@@ -312,6 +316,8 @@ theorem machin_pi_bounds_gen (N_L N_U m1 m2 S_nat : ℕ) (hS : 0 < S_nat)
     have h_lin : (N_L : ℝ) * (10 : ℝ) ^ 10 ≤
         16 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 5⁻¹) -
         4 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 239⁻¹) := by
+      have h5lo := h5.1
+      have h239hi := h239.2
       linarith
     have h_fac : 16 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 5⁻¹) -
         4 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 239⁻¹) =
