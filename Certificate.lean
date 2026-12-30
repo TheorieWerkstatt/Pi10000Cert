@@ -60,8 +60,11 @@ noncomputable def P_10000 : ℝ :=
 /-- Abrundung aus der zertifizierten strikten Einschließung. -/
 theorem floor_25pi_exact :
     ⌊25 * Real.pi * (10 : ℝ) ^ 10000⌋₊ = certK := by
-  have h := P10000_zertifiziert
-  exact (Nat.floor_eq_iff (by positivity)).2 h
+  have h_lower : (certK : ℝ) ≤ 25 * Real.pi * (10 : ℝ) ^ 10000 :=
+    P10000_zertifiziert.1
+  have h_upper : 25 * Real.pi * (10 : ℝ) ^ 10000 < (certK : ℝ) + 1 :=
+    P10000_zertifiziert.2
+  exact (Nat.floor_eq_iff (by positivity)).2 ⟨h_lower, h_upper⟩
 
 /-- Die Definition ist genau der zertifizierte rationale Festkommawert. -/
 theorem P_10000_eq_certK :
