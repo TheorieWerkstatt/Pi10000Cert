@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in lean-toolchain lakefile.toml Pi10000Cert.lean Bridge.lean MachinBounds.lean Certificate.lean Data.lean manifest_reparieren.sh; do
+          for file in lean-toolchain lakefile.toml Pi10000Cert.lean Bridge.lean MachinBounds.lean Certificate.lean Data.lean AuditP10000.lean manifest_reparieren.sh; do
             test -f "$file" || { echo "Missing: $file"; exit 1; }
           done
 
@@ -38,23 +38,47 @@ jobs:
           set -euo pipefail
           bash manifest_reparieren.sh
           test -s lake-manifest.json
-          git diff -- lake-manifest.json || true
 
-      - name: Build and kernel-check Lean
+      - name: Build Lean project
         uses: leanprover/lean-action@v1
         with:
           use-github-cache: true
 
-      - name: Audit forbidden Lean placeholders
+      - name: Explicitly compile Certificate module
         shell: bash
         run: |
           set -euo pipefail
-          if grep -nE '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)' -- *.lean; then
-            echo 'Forbidden proof placeholder found.'
+          lake build Certificate
+
+      - name: Verify final theorems and print axiom dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean AuditP10000.lean 2>&1 | tee axiom-audit.log
+          if grep -nE 'sorryAx|Lean\.ofReduceBool|native_decide|declaration uses sorry' axiom-audit.log; then
+            echo 'ERROR: Forbidden axiom or unverified reduction detected.'
             exit 1
           fi
           for theorem in P10000_zertifiziert floor_25pi_exact P_10000_eq_certK; do
-            grep -qE "^theorem[[:space:]]+$theorem([[:space:]]|:)" Certificate.lean || {
-              echo "Missing theorem: $theorem"; exit 1;
-            }
+            if ! grep -Fq "Pi10000Cert.$theorem" axiom-audit.log; then
+              echo "ERROR: No audit output for $theorem"
+              exit 1
+            fi
           done
+
+      - name: Audit forbidden proof placeholders in Lean sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -nE '(^|[^[:alnum:]_])(sorry|admit|native_decide)([^[:alnum:]_]|$)' -- Bridge.lean MachinBounds.lean Certificate.lean Data.lean Pi10000Cert.lean; then
+            echo 'ERROR: Forbidden proof placeholder found.'
+            exit 1
+          fi
+
+      - name: Upload axiom audit log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p10000-axiom-audit
+          path: axiom-audit.log
+          if-no-files-found: ignore
