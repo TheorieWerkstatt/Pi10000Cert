@@ -80,11 +80,8 @@ lemma geom_alt_sum (t : ℝ) (n : ℕ) :
       have h2 : t ^ (2 * (m + 1)) = t ^ (2 * m) * t ^ 2 := by rw [mul_add, pow_add]
       rw [h1, h2]
       ring
-Verwende Code mit Vorsicht.
 
-3. Pi10000Cert/MachinBounds.lean (Teil B: Mittelwertsatz & Leibniz-Schranken)
 
-lean
 lemma hasDerivAt_arctan_rem (n : ℕ) (t : ℝ) :
     HasDerivAt (fun s => (-1 : ℝ) ^ n * (Real.arctan s -
       ∑ k ∈ Finset.range n, (-1 : ℝ) ^ k * s ^ (2 * k + 1) / (2 * k + 1 : ℝ)))
@@ -163,11 +160,8 @@ lemma arctan_inv_ge_odd (x m : ℕ) (hx : 2 ≤ x) :
     field_simp
   rw [h_pow, h_sum_eq] at h
   linarith
-Verwende Code mit Vorsicht.
 
-4. Pi10000Cert/MachinBounds.lean (Teil C: Induktion über arctanLowerLoop)
 
-lean
 lemma arctanPartialReal_add_two (x k : ℕ) :
     arctanPartialReal x (2 * (k + 1)) =
       arctanPartialReal x (2 * k) +
@@ -275,11 +269,8 @@ lemma arctan_scaled_bounds (x scale m : ℕ) (hx : 2 ≤ x) :
       linarith
     have h2 := mul_le_mul_of_nonneg_left (arctan_inv_le_even x m hx) h_scale_nonneg
     exact le_trans h2 h_partial_upper
-Verwende Code mit Vorsicht.
 
-5. Pi10000Cert/MachinBounds.lean (Teil D: machin_pi_bounds & S10000)
 
-lean
 theorem machin_pi_bounds_gen (N_L N_U m1 m2 S_nat : ℕ) (hS : 0 < S_nat)
     (h_low_nat : N_L * 10 ^ 10 ≤
       16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
@@ -345,27 +336,22 @@ theorem machin_pi_bounds_gen (N_L N_U m1 m2 S_nat : ℕ) (hS : 0 < S_nat)
     rw [h_fac] at h_lin
     exact le_of_mul_le_mul_right h_lin hG_pos
 
-def S10000 : ℕ := Nat.pow 10 10000
-
-theorem machin_pi_bounds (N_L N_U m1 m2 : ℕ)
+/-- Spezialfall der allgemeinen Machin-Schranke mit zehn Schutzstellen. -/
+theorem machin_pi_bounds (S : ℕ) (hS : 0 < S)
+    (N_L N_U m1 m2 : ℕ)
     (h_low_nat : N_L * 10 ^ 10 ≤
-      16 * arctanLowerScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) m1 -
-      4 * arctanUpperScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) m2)
+      16 * arctanLowerScaled 5 ((S * 10 ^ 10) * 10 ^ 10) m1 -
+      4 * arctanUpperScaled 239 ((S * 10 ^ 10) * 10 ^ 10) m2)
     (h_no_underflow :
-      4 * arctanUpperScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) m2 ≤
-      16 * arctanLowerScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) m1)
+      4 * arctanUpperScaled 239 ((S * 10 ^ 10) * 10 ^ 10) m2 ≤
+      16 * arctanLowerScaled 5 ((S * 10 ^ 10) * 10 ^ 10) m1)
     (h_high_nat :
-      16 * arctanUpperScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) m1 -
-      4 * arctanLowerScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) m2 + 10 ^ 10 ≤
+      16 * arctanUpperScaled 5 ((S * 10 ^ 10) * 10 ^ 10) m1 -
+      4 * arctanLowerScaled 239 ((S * 10 ^ 10) * 10 ^ 10) m2 + 10 ^ 10 ≤
       N_U * 10 ^ 10) :
-    (((N_L : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) ≤ Real.pi ∧
-    Real.pi ≤ (((N_U : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) := by
-  have h10 : 0 < 10 := Nat.zero_lt_succ 9
-  have h := machin_pi_bounds_gen N_L N_U m1 m2 S10000 (Nat.pow_pos h10) h_low_nat h_no_underflow h_high_nat
-  have hS_cast : ((S10000 : ℚ) : ℝ) = (10 : ℝ) ^ 10000 := by
-    dsimp [S10000]
-    rw [Rat.cast_natCast, Nat.cast_pow, Nat.cast_ofNat]
-  rw [hS_cast] at h
-  exact h
+    (((N_L : ℚ) / ((S : ℚ) * (10 : ℚ) ^ 10) : ℚ) : ℝ) ≤ Real.pi ∧
+    Real.pi ≤ (((N_U : ℚ) / ((S : ℚ) * (10 : ℚ) ^ 10) : ℚ) : ℝ) := by
+  exact machin_pi_bounds_gen N_L N_U m1 m2 S hS
+    h_low_nat h_no_underflow h_high_nat
 
 end Pi10000Cert
