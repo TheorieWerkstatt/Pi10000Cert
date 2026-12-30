@@ -1,19 +1,14 @@
 import Bridge
 import MachinBounds
 import Data
+import ScaleBinary
 
 namespace Pi10000Cert
 
-set_option maxRecDepth 65536
-set_option maxHeartbeats 0
-set_option exponentiation.threshold 10001
+set_option maxRecDepth 8192
 /-- Positive untere Zertifikatsgrenze. -/
 theorem certNL_pos : 0 < certNL := by
   decide
-
-/-- Zertifikatsskala als Potenz, nicht nur als unkontrollierte Dezimalzahl. -/
-theorem certS_eq_pow : certS = 10 ^ 10000 := by
-  decide +kernel
 
 theorem certS_pos : 0 < certS := by
   rw [certS_eq_pow]
