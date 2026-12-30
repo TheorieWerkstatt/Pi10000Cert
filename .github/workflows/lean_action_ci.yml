@@ -1,55 +1,84 @@
 name: Lean 4 Certificate Verification
+
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Check project files
+
+      - name: Check project structure
         shell: bash
         run: |
           set -euo pipefail
-          for f in lean-toolchain lakefile.toml lake-manifest.json Bridge.lean MachinBounds.lean Data.lean Certificate.lean Pi10000Cert.lean Pruefung01_Imports.lean AuditP10000.lean; do
-            test -f "$f" || { echo "Missing $f"; exit 1; }
+          for f in lean-toolchain lakefile.toml Pi10000Cert.lean Bridge.lean MachinBounds.lean Data.lean Certificate.lean Pruefung01_Imports.lean AuditP10000.lean; do
+            test -f "$f" || { echo "ERROR: missing $f"; exit 1; }
           done
-          git rev-parse HEAD
-      - name: Install Lean and build
+
+      - name: Install elan and Lake before updating manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Regenerate complete Lake manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+          rm -f lake-manifest.json
+          lake update 2>&1 | tee lake-update.log
+          test -s lake-manifest.json
+          python3 -m json.tool lake-manifest.json > /dev/null
+          echo 'Manifest regenerated. Commit the generated file for reproducible future builds.'
+
+      - name: Build Lean project
         uses: leanprover/lean-action@v1
         with:
           use-github-cache: true
-      - name: Check clean project rebuild
+
+      - name: Clean rebuild of main target
         shell: bash
         run: |
           set -euo pipefail
           lake clean
           lake build Pi10000Cert 2>&1 | tee clean-build.log
+
       - name: Diagnose imported declarations
         shell: bash
         run: |
           set -euo pipefail
           lake env lean Pruefung01_Imports.lean 2>&1 | tee import-diagnose.log
-      - name: Audit all final theorem axioms
+
+      - name: Audit theorem dependencies
         shell: bash
         run: |
           set -euo pipefail
           lake env lean AuditP10000.lean 2>&1 | tee axiom-audit.log
           if grep -E 'sorryAx|Lean\.ofReduceBool' axiom-audit.log; then
-            echo 'FAIL: Unapproved axioms in proof chain'
+            echo 'ERROR: unapproved axiom dependency'
             exit 1
           fi
-      - name: Upload verification logs
+
+      - name: Upload verification logs and regenerated manifest
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pi10000-verification
           path: |
+            lake-update.log
+            lake-manifest.json
             clean-build.log
             import-diagnose.log
             axiom-audit.log
