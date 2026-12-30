@@ -4,14 +4,16 @@ import Data
 
 namespace Pi10000Cert
 
-set_option maxRecDepth 8192
+set_option maxRecDepth 65536
+set_option maxHeartbeats 0
+set_option exponentiation.threshold 10001
 /-- Positive untere Zertifikatsgrenze. -/
 theorem certNL_pos : 0 < certNL := by
   decide
 
 /-- Zertifikatsskala als Potenz, nicht nur als unkontrollierte Dezimalzahl. -/
 theorem certS_eq_pow : certS = 10 ^ 10000 := by
-  decide
+  decide +kernel
 
 theorem certS_pos : 0 < certS := by
   rw [certS_eq_pow]
@@ -22,14 +24,14 @@ theorem machin_low_nat :
     certNL * 10 ^ 10 ≤
       16 * arctanLowerScaled 5 ((certS * 10 ^ 10) * 10 ^ 10) certM1 -
       4 * arctanUpperScaled 239 ((certS * 10 ^ 10) * 10 ^ 10) certM2 := by
-  decide
+  decide +kernel
 
 /-- Obere ganzzahlige Machin-Schranke. -/
 theorem machin_high_nat :
     16 * arctanUpperScaled 5 ((certS * 10 ^ 10) * 10 ^ 10) certM1 -
       4 * arctanLowerScaled 239 ((certS * 10 ^ 10) * 10 ^ 10) certM2 + 10 ^ 10 ≤
       certNU * 10 ^ 10 := by
-  decide
+  decide +kernel
 
 /-- Die Nat-Subtraktion ist nicht abgeschnitten. -/
 theorem machin_no_underflow :
