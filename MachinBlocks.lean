@@ -27,8 +27,7 @@ theorem lowerLoop_eq_sum (x scale m acc : ℕ) :
         B_low x scale 0 n + machinPair x scale n by
           have h := Finset.sum_Ico_consecutive
             (machinPair x scale) (Nat.zero_le n) (Nat.le_succ n)
-          simp only [Finset.sum_Ico_succ_top] at h
-          simpa only [B_low] using h.symm]
+          simpa [B_low, Finset.sum_Ico_succ_top] using h.symm]
       simp only [machinPair]
       omega
 
