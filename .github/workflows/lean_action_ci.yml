@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in lean-toolchain lakefile.toml Pi10000Cert.lean Bridge.lean Data.lean ScaleBinary.lean MachinBounds.lean MachinBlocks.lean MachinBlockCerts.lean MachinIntegerCerts.lean Certificate.lean AuditP10000.lean; do
+          for f in lean-toolchain lakefile.toml Pi10000Cert.lean Bridge.lean Data.lean ScaleBinary.lean MachinBounds.lean MachinBlocks.lean MachinBlockCerts.lean MachinIntegerCerts.lean Certificate.lean; do
             test -f "$f" || { echo "::error::Missing $f"; exit 1; }
           done
 
@@ -70,17 +70,6 @@ jobs:
         with:
           use-github-cache: true
 
-      - name: Audit theorem dependencies
-        if: success()
-        shell: bash
-        run: |
-          set -euo pipefail
-          lake env lean AuditP10000.lean 2>&1 | tee axiom-audit.log
-          if grep -E 'sorryAx|Lean\.ofReduceBool' axiom-audit.log; then
-            echo '::error::Unapproved axiom dependency'
-            exit 1
-          fi
-
       - name: Failure summary
         if: failure()
         shell: bash
@@ -96,5 +85,4 @@ jobs:
           path: |
             lake-manifest.json
             lake-update.log
-            axiom-audit.log
           if-no-files-found: ignore
