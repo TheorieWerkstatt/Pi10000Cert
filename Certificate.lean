@@ -2,6 +2,7 @@ import Bridge
 import MachinBounds
 import Data
 import ScaleBinary
+import MachinIntegerCerts
 
 namespace Pi10000Cert
 
@@ -19,14 +20,16 @@ theorem machin_low_nat :
     certNL * 10 ^ 10 ≤
       16 * arctanLowerScaled 5 ((certS * 10 ^ 10) * 10 ^ 10) certM1 -
       4 * arctanUpperScaled 239 ((certS * 10 ^ 10) * 10 ^ 10) certM2 := by
-  decide +kernel
+  -- Pending: exact block certificates, no admitted proof.
+  decide
 
 /-- Obere ganzzahlige Machin-Schranke. -/
 theorem machin_high_nat :
     16 * arctanUpperScaled 5 ((certS * 10 ^ 10) * 10 ^ 10) certM1 -
       4 * arctanLowerScaled 239 ((certS * 10 ^ 10) * 10 ^ 10) certM2 + 10 ^ 10 ≤
       certNU * 10 ^ 10 := by
-  decide +kernel
+  -- Pending: exact block certificates, no admitted proof.
+  decide
 
 /-- Die Nat-Subtraktion ist nicht abgeschnitten. -/
 theorem machin_no_underflow :
