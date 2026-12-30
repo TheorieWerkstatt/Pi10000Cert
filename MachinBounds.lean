@@ -125,6 +125,7 @@ lemma arctan_rem_nonneg (u : ℝ) (hu : 0 ≤ u) (n : ℕ) :
     obtain ⟨c, _, hc⟩ := exists_hasDerivAt_eq_slope f (fun t => t ^ (2 * n) / (1 + t ^ 2)) hu_pos
       (fun t _ => (hasDerivAt_arctan_rem n t).continuousAt.continuousWithinAt)
       (fun t _ => hasDerivAt_arctan_rem n t)
+    rw [hf0] at hc
     simp only [sub_zero] at hc
     have h_slope_nonneg : 0 ≤ f u / u := by
       rw [← hc]
@@ -146,6 +147,7 @@ lemma arctan_inv_le_even (x m : ℕ) (hx : 2 ≤ x) :
     intro k _
     rw [inv_pow]
     field_simp
+    ring
   rw [h_pow, h_sum_eq] at h
   linarith
 
@@ -162,6 +164,7 @@ lemma arctan_inv_ge_odd (x m : ℕ) (hx : 2 ≤ x) :
     intro k _
     rw [inv_pow]
     field_simp
+    ring
   rw [h_pow, h_sum_eq] at h
   linarith
 
@@ -248,7 +251,9 @@ lemma arctan_scaled_bounds (x scale m : ℕ) (hx : 2 ≤ x) :
               (scale : ℝ) / ((2 * (2 * k + 1) + 1 : ℝ) * (x : ℝ) ^ (2 * (2 * k + 1) + 1)) := by
             rw [h_sum]; push_cast; ring
           rw [Nat.cast_add] at h_step ⊢
-          push_cast at h_sub h_even h_odd
+          push_cast at h_step h_sub h_even h_odd ⊢
+          rw [h_mul_sum]
+          push_cast
           linarith
     have h_diff : (scale : ℝ) * arctanPartialReal x (2 * m) ≤
         (arctanLowerScaled x scale m : ℝ) + (2 * m : ℝ) := by
@@ -318,7 +323,15 @@ theorem machin_pi_bounds_gen (N_L N_U m1 m2 S_nat : ℕ) (hS : 0 < S_nat)
         4 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 239⁻¹) := by
       have h5lo := h5.1
       have h239hi := h239.2
-      linarith
+      calc
+        (N_L : ℝ) * (10 : ℝ) ^ 10
+            ≤ (((16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
+                4 * arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℕ) : ℝ)) := h_in
+        _ = 16 * (arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 : ℝ) -
+            4 * (arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℝ) := h_sub
+        _ ≤ 16 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 5⁻¹) -
+            4 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 239⁻¹) := by
+              linarith [h5lo, h239hi]
     have h_fac : 16 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 5⁻¹) -
         4 * (((S_nat : ℝ) * 10 ^ 10) * 10 ^ 10 * Real.arctan 239⁻¹) =
         (Real.pi * ((S_nat : ℝ) * 10 ^ 10)) * (10 : ℝ) ^ 10 := by
