@@ -44,11 +44,11 @@ jobs:
         with:
           use-github-cache: true
 
-      - name: Explicitly compile Certificate module
+      - name: Explicitly elaborate Certificate source
         shell: bash
         run: |
           set -euo pipefail
-          lake build Certificate
+          lake env lean Certificate.lean 2>&1 | tee certificate-check.log
 
       - name: Verify final theorems and print axiom dependencies
         shell: bash
@@ -80,5 +80,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: p10000-axiom-audit
-          path: axiom-audit.log
+          path: |
+            axiom-audit.log
+            certificate-check.log
           if-no-files-found: ignore
