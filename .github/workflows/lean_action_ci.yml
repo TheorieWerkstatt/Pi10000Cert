@@ -2,62 +2,114 @@ name: Lean 4 Certificate Verification
 
 on:
   push:
-    branches: [main, master]
+    branches:
+      - main
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
-    name: Verify Pi10000Cert
+    name: Build and verify Pi10000Cert
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install elan and Lean
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y
-
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-
-          export PATH="$HOME/.elan/bin:$PATH"
-
-          lean --version
-          lake --version
-
-      - name: Resolve Mathlib dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          lake update
-          test -f lake-manifest.json
-
-      - name: Generate 10000-digit certificate data
+      - name: Check repository structure
         shell: bash
         run: |
           set -euo pipefail
 
-          python3 generate_bounds.py 10000
+          echo "Checking required files..."
 
-          test -f Data.lean
-          grep -q "def certK" Data.lean
-          grep -q "def certS" Data.lean
-          grep -q "def certNL" Data.lean
-          grep -q "def certNU" Data.lean
+          required_files=(
+            "lean-toolchain"
+            "lakefile.toml"
+            "lake-manifest.json"
+            "Pi10000Cert.lean"
+            "Bridge.lean"
+            "MachinBounds.lean"
+            "Certificate.lean"
+            "Data.lean"
+          )
 
-      - name: Verify Lean project
+          for file in "${required_files[@]}"; do
+            if [[ ! -f "$file" ]]; then
+              echo "ERROR: Missing file: $file"
+              exit 1
+            fi
+
+            echo "OK: $file"
+          done
+
+          echo "Repository structure verified."
+
+      - name: Check Lean imports
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Checking for obsolete module paths..."
+
+          if grep -nE \
+            '^import Pi10000Cert\.(Bridge|MachinBounds|Data|Certificate)' \
+            -- *.lean; then
+
+            echo "ERROR: Obsolete nested module imports found."
+            exit 1
+          fi
+
+          echo "Lean import paths verified."
+
+      - name: Audit forbidden proof placeholders
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Checking Lean source files..."
+
+          if grep -nE \
+            '\b(sorry|native_decide|admit)\b' \
+            -- *.lean; then
+
+            echo "ERROR: Forbidden proof placeholder found."
+            exit 1
+          fi
+
+          echo "Source audit passed."
+
+      - name: Install Lean and Mathlib
         uses: leanprover/lean-action@v1
+        with:
+          use-github-cache: true
 
-      - name: Check certificate declarations
+      - name: Check main theorem declarations
         shell: bash
         run: |
           set -euo pipefail
 
-          grep -q "theorem P10000_zertifiziert" Certificate.lean
-          grep -q "theorem main_25pi_bounds" Bridge.lean
+          echo "Checking certificate declarations..."
 
-          echo "Certificate declarations found."
+          required_theorems=(
+            "P10000_zertifiziert"
+            "floor_25pi_exact"
+            "P_10000_eq_certK"
+          )
+
+          for theorem in "${required_theorems[@]}"; do
+            if ! grep -qE \
+              "^[[:space:]]*theorem[[:space:]]+$theorem([[:space:]]|:)" \
+              Certificate.lean; then
+
+              echo "ERROR: Missing theorem: $theorem"
+              exit 1
+            fi
+
+            echo "OK: $theorem"
+          done
+
+          echo "All required theorem declarations found."
