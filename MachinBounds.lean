@@ -80,6 +80,11 @@ lemma geom_alt_sum (t : ℝ) (n : ℕ) :
       have h2 : t ^ (2 * (m + 1)) = t ^ (2 * m) * t ^ 2 := by rw [mul_add, pow_add]
       rw [h1, h2]
       ring
+Verwende Code mit Vorsicht.
+
+3. Pi10000Cert/MachinBounds.lean (Teil B: Mittelwertsatz & Leibniz-Schranken)
+
+lean
 lemma hasDerivAt_arctan_rem (n : ℕ) (t : ℝ) :
     HasDerivAt (fun s => (-1 : ℝ) ^ n * (Real.arctan s -
       ∑ k ∈ Finset.range n, (-1 : ℝ) ^ k * s ^ (2 * k + 1) / (2 * k + 1 : ℝ)))
@@ -158,6 +163,11 @@ lemma arctan_inv_ge_odd (x m : ℕ) (hx : 2 ≤ x) :
     field_simp
   rw [h_pow, h_sum_eq] at h
   linarith
+Verwende Code mit Vorsicht.
+
+4. Pi10000Cert/MachinBounds.lean (Teil C: Induktion über arctanLowerLoop)
+
+lean
 lemma arctanPartialReal_add_two (x k : ℕ) :
     arctanPartialReal x (2 * (k + 1)) =
       arctanPartialReal x (2 * k) +
@@ -265,6 +275,11 @@ lemma arctan_scaled_bounds (x scale m : ℕ) (hx : 2 ≤ x) :
       linarith
     have h2 := mul_le_mul_of_nonneg_left (arctan_inv_le_even x m hx) h_scale_nonneg
     exact le_trans h2 h_partial_upper
+Verwende Code mit Vorsicht.
+
+5. Pi10000Cert/MachinBounds.lean (Teil D: machin_pi_bounds & S10000)
+
+lean
 theorem machin_pi_bounds_gen (N_L N_U m1 m2 S_nat : ℕ) (hS : 0 < S_nat)
     (h_low_nat : N_L * 10 ^ 10 ≤
       16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
@@ -291,13 +306,13 @@ theorem machin_pi_bounds_gen (N_L N_U m1 m2 S_nat : ℕ) (hS : 0 < S_nat)
   constructor
   · rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_mul, Rat.cast_natCast, Rat.cast_pow, Rat.cast_ofNat]
     rw [div_le_iff₀ hB1_pos]
-      have h_sub : (((16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
-          4 * arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℕ) : ℝ)) =
-          16 * (arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 : ℝ) -
-          4 * (arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℝ) := by
-        rw [Nat.cast_sub h_no_underflow]
-        push_cast
-        ring
+    have h_sub : (((16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
+        4 * arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℕ) : ℝ)) =
+        16 * (arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 : ℝ) -
+        4 * (arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℝ) := by
+      rw [Nat.cast_sub h_no_underflow]
+      push_cast
+      ring
     have h_in : (N_L : ℝ) * (10 : ℝ) ^ 10 ≤
         (((16 * arctanLowerScaled 5 ((S_nat * 10 ^ 10) * 10 ^ 10) m1 -
            4 * arctanUpperScaled 239 ((S_nat * 10 ^ 10) * 10 ^ 10) m2 : ℕ) : ℝ)) := by
