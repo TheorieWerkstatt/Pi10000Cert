@@ -14,7 +14,7 @@ def B_low (x scale a b : ℕ) : ℕ :=
 theorem B_low_add (x scale a b c : ℕ) (hab : a ≤ b) (hbc : b ≤ c) :
     B_low x scale a c = B_low x scale a b + B_low x scale b c := by
   unfold B_low
-  exact (Finset.sum_Ico_consecutive hab hbc).symm
+  exact (Finset.sum_Ico_consecutive (machinPair x scale) hab hbc).symm
 
 /-- The tail-recursive accumulator is exactly a finite sum. -/
 theorem lowerLoop_eq_sum (x scale m acc : ℕ) :
@@ -25,8 +25,10 @@ theorem lowerLoop_eq_sum (x scale m acc : ℕ) :
       rw [arctanLowerLoop, ih]
       rw [show B_low x scale 0 (n + 1) =
         B_low x scale 0 n + machinPair x scale n by
-          simp only [B_low, Finset.Ico_zero_eq_range, Finset.sum_range_succ]
-          rfl]
+          have h := Finset.sum_Ico_consecutive
+            (machinPair x scale) (Nat.zero_le n) (Nat.le_succ n)
+          simp only [Finset.sum_Ico_succ_top] at h
+          simpa only [B_low] using h.symm]
       simp only [machinPair]
       omega
 
