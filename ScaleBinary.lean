@@ -17,7 +17,7 @@ theorem pow_10000_binary :
 /-- Die konkrete Data-Zahl muss unabhaengig gegen das Produkt geprueft werden. -/
 theorem certS_eq_binary_product :
     certS = 10 ^ 8192 * 10 ^ 1024 * 10 ^ 512 * 10 ^ 256 * 10 ^ 16 := by
-  norm_num
+  norm_num [certS]
 
 /-- Abschluss: gespeicherte Zahl entspricht exakt 10^10000. -/
 theorem certS_eq_pow : certS = 10 ^ 10000 := by
