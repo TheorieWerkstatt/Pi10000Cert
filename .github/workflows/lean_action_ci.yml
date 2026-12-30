@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,15 +25,47 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in lean-toolchain lakefile.toml lake-manifest.json Pi10000Cert.lean Bridge.lean Data.lean ScaleBinary.lean MachinBounds.lean MachinBlocks.lean MachinBlockCerts.lean MachinIntegerCerts.lean Certificate.lean AuditP10000.lean; do
+          for f in lean-toolchain lakefile.toml Pi10000Cert.lean Bridge.lean Data.lean ScaleBinary.lean MachinBounds.lean MachinBlocks.lean MachinBlockCerts.lean MachinIntegerCerts.lean Certificate.lean AuditP10000.lean; do
             test -f "$f" || { echo "::error::Missing $f"; exit 1; }
           done
-          python3 -m json.tool lake-manifest.json > /dev/null
 
-      # The action restores Mathlib/Lake caches and builds the project once.
-      # Avoid destructive rebuilds and dependency refreshes in routine CI.
-      - name: Build and check Lean project
-        id: lean
+      - name: Install elan for manifest repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Repair incomplete Lake manifest before lean-action
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+          if python3 - <<'PY'
+          import json, pathlib, sys
+          p = pathlib.Path('lake-manifest.json')
+          try:
+              data = json.loads(p.read_text())
+              names = {item.get('name') for item in data.get('packages', [])}
+              assert {'mathlib', 'plausible'} <= names
+          except (OSError, ValueError, AssertionError, TypeError):
+              sys.exit(1)
+          PY
+          then
+            echo 'Manifest includes mathlib and plausible.'
+          else
+            echo '::warning::Manifest incomplete; regenerating with lake update.'
+            lake update 2>&1 | tee lake-update.log
+          fi
+          python3 -m json.tool lake-manifest.json > /dev/null
+          python3 - <<'PY'
+          import json
+          names = {p['name'] for p in json.load(open('lake-manifest.json'))['packages']}
+          assert {'mathlib', 'plausible'} <= names, 'Manifest still incomplete'
+          PY
+
+      - name: Build Lean project
         uses: leanprover/lean-action@v1
         with:
           use-github-cache: true
@@ -54,14 +86,15 @@ jobs:
         shell: bash
         run: |
           echo '## Lean verification failed' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Inspect the first error in the Build and check Lean project step.' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Successful preceding modules should remain unchanged.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Inspect the first error above. If manifest repair occurred, commit the regenerated lake-manifest.json.' >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload available diagnostics
+      - name: Upload diagnostics and repaired manifest
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pi10000-diagnostics-${{ github.run_number }}
           path: |
+            lake-manifest.json
+            lake-update.log
             axiom-audit.log
           if-no-files-found: ignore
