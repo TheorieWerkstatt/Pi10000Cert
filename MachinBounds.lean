@@ -127,9 +127,13 @@ lemma arctan_rem_nonneg (u : ℝ) (hu : 0 ≤ u) (n : ℕ) :
       (fun t _ => hasDerivAt_arctan_rem n t)
     rw [hf0] at hc
     simp only [sub_zero] at hc
+    have h_num : (0 : ℝ) ≤ c ^ (2 * n) := by
+      rw [mul_comm 2 n, pow_mul]
+      positivity
+    have h_den : (0 : ℝ) < 1 + c ^ 2 := by positivity
     have h_slope_nonneg : 0 ≤ f u / u := by
       rw [← hc]
-      positivity
+      exact div_nonneg h_num (le_of_lt h_den)
     rcases (div_nonneg_iff.mp h_slope_nonneg) with h | h
     · exact h.1
     · exact False.elim ((not_lt_of_ge h.2) hu_pos)
