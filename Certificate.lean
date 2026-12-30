@@ -4,6 +4,12 @@ import Data
 
 namespace Pi10000Cert
 
+set_option maxRecDepth 8192
+set_option maxRecDepth 8192 in
+/-- Positive untere Zertifikatsgrenze. -/
+theorem certNL_pos : 0 < certNL := by
+  decide
+
 /-- Untere ganzzahlige Machin-Schranke. -/
 theorem machin_low_nat :
     certNL * 10 ^ 10 ≤
@@ -18,35 +24,37 @@ theorem machin_high_nat :
       certNU * 10 ^ 10 := by
   decide
 
-/-- Kein Unterlauf der natuerlichen Subtraktion in der unteren Schranke. -/
+/-- Die Nat-Subtraktion ist nicht abgeschnitten. -/
 theorem machin_no_underflow :
     4 * arctanUpperScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) certM2 ≤
       16 * arctanLowerScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) certM1 := by
   have h := machin_low_nat
+  have hp := certNL_pos
   omega
 
-/-- Die rationalen Schranken werden aus dem analytischen Machin-Theorem gewonnen. -/
+/-- Rationale Pi-Untergrenze. -/
 theorem pi_lower_certified :
     (((certNL : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) ≤ Real.pi :=
   (machin_pi_bounds certNL certNU certM1 certM2
     machin_low_nat machin_no_underflow machin_high_nat).1
 
+/-- Rationale Pi-Obergrenze. -/
 theorem pi_upper_certified :
     Real.pi ≤ (((certNU : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) :=
   (machin_pi_bounds certNL certNU certM1 certM2
     machin_low_nat machin_no_underflow machin_high_nat).2
 
-/-- Erste ganzzahlige Abschlussbedingung. -/
+/-- Ganzzahlige Untergrenze. -/
 theorem integer_lower_certified :
     certK * 10 ^ 10 ≤ 25 * certNL := by
   decide
 
-/-- Die obere Abschlussbedingung ist strikt. -/
+/-- Strikte ganzzahlige Obergrenze. -/
 theorem integer_upper_certified :
     25 * certNU < (certK + 1) * 10 ^ 10 := by
   decide
 
-/-- Parameterfreies Hauptzertifikat. -/
+/-- Hauptzertifikat. -/
 theorem P10000_zertifiziert :
     (certK : ℝ) ≤ 25 * Real.pi * (10 : ℝ) ^ 10000 ∧
     25 * Real.pi * (10 : ℝ) ^ 10000 < (certK : ℝ) + 1 := by
@@ -54,20 +62,15 @@ theorem P10000_zertifiziert :
     pi_lower_certified pi_upper_certified
     integer_lower_certified integer_upper_certified
 
-/-- Die unveraenderliche Definition der Festkommazahl. -/
 noncomputable def P_10000 : ℝ :=
   (⌊25 * Real.pi * (10 : ℝ) ^ 10000⌋₊ : ℝ) / (10 : ℝ) ^ 10000
 
-/-- Abrundung aus der strikten Einschliessung. -/
 theorem floor_25pi_exact :
     ⌊25 * Real.pi * (10 : ℝ) ^ 10000⌋₊ = certK := by
-  have h_lower : (certK : ℝ) ≤ 25 * Real.pi * (10 : ℝ) ^ 10000 :=
-    P10000_zertifiziert.1
-  have h_upper : 25 * Real.pi * (10 : ℝ) ^ 10000 < (certK : ℝ) + 1 :=
-    P10000_zertifiziert.2
+  have h_lower := P10000_zertifiziert.1
+  have h_upper := P10000_zertifiziert.2
   exact (Nat.floor_eq_iff (by positivity)).2 ⟨h_lower, h_upper⟩
 
-/-- Der exakte Festkommawert ist certK / 10^10000. -/
 theorem P_10000_eq_certK :
     P_10000 = (certK : ℝ) / (10 : ℝ) ^ 10000 := by
   simp only [P_10000, floor_25pi_exact]
