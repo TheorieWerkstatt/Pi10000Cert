@@ -13,10 +13,8 @@ def B_low (x scale a b : ℕ) : ℕ :=
 /-- Additivity of the exact natural-number blocks. -/
 theorem B_low_add (x scale a b c : ℕ) (hab : a ≤ b) (hbc : b ≤ c) :
     B_low x scale a c = B_low x scale a b + B_low x scale b c := by
-  unfold B_low
-  rw [← Finset.sum_union (Finset.disjoint_Ico_Ico_consecutive a b c)]
-  congr 1
-  exact (Finset.Ico_union_Ico_eq_Ico hab hbc).symm
+  simp only [B_low]
+  rw [← Finset.sum_Ico_consecutive hab hbc]
 
 /-- The tail-recursive accumulator is exactly a finite sum. -/
 theorem lowerLoop_eq_sum (x scale m acc : ℕ) :
@@ -43,7 +41,9 @@ theorem arctanTerm_of_witness (x scale k q r : ℕ)
     (hr : r < (2 * k + 1) * x ^ (2 * k + 1)) :
     arctanTerm x scale k = q := by
   unfold arctanTerm
-  rw [heq, Nat.mul_add_div hd.ne']
-  simp [Nat.div_eq_of_lt hr]
+  rw [heq]
+  have hmod : r / ((2 * k + 1) * x ^ (2 * k + 1)) = 0 :=
+    Nat.div_eq_of_lt hr
+  simpa [Nat.mul_add_div hd.ne', hmod, Nat.mul_comm] 
 
 end Pi10000Cert
