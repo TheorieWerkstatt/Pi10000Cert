@@ -7,7 +7,7 @@ namespace Pi10000Cert
 set_option maxRecDepth 16384
 set_option maxHeartbeats 0
 
-private def blockScale : ℕ := (certS * 10 ^ 10) * 10 ^ 10
+def blockScale : ℕ := (certS * 10 ^ 10) * 10 ^ 10
 
 /-- Block 0: [0,100), x=5. -/
 theorem block_5_0 : B_low 5 blockScale 0 100 =

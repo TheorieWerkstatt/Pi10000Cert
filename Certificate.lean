@@ -15,27 +15,14 @@ theorem certS_pos : 0 < certS := by
   rw [certS_eq_pow]
   positivity
 
-/-- Untere ganzzahlige Machin-Schranke. -/
-theorem machin_low_nat :
-    certNL * 10 ^ 10 ≤
-      16 * arctanLowerScaled 5 ((certS * 10 ^ 10) * 10 ^ 10) certM1 -
-      4 * arctanUpperScaled 239 ((certS * 10 ^ 10) * 10 ^ 10) certM2 := by
-  -- Pending: exact block certificates, no admitted proof.
-  decide
-
-/-- Obere ganzzahlige Machin-Schranke. -/
-theorem machin_high_nat :
-    16 * arctanUpperScaled 5 ((certS * 10 ^ 10) * 10 ^ 10) certM1 -
-      4 * arctanLowerScaled 239 ((certS * 10 ^ 10) * 10 ^ 10) certM2 + 10 ^ 10 ≤
-      certNU * 10 ^ 10 := by
-  -- Pending: exact block certificates, no admitted proof.
-  decide
-
 /-- Die Nat-Subtraktion ist nicht abgeschnitten. -/
 theorem machin_no_underflow :
     4 * arctanUpperScaled 239 ((certS * 10 ^ 10) * 10 ^ 10) certM2 ≤
       16 * arctanLowerScaled 5 ((certS * 10 ^ 10) * 10 ^ 10) certM1 := by
   have h := machin_low_nat
+  change certNL * 10 ^ 10 ≤
+    16 * arctanLowerScaled 5 ((certS * 10 ^ 10) * 10 ^ 10) certM1 -
+    4 * arctanUpperScaled 239 ((certS * 10 ^ 10) * 10 ^ 10) certM2 at h
   have hp := certNL_pos
   omega
 
@@ -43,7 +30,8 @@ theorem machin_no_underflow :
 theorem pi_lower_certified :
     (((certNL : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) ≤ Real.pi := by
   have h := (machin_pi_bounds certS certS_pos certNL certNU certM1 certM2
-    machin_low_nat machin_no_underflow machin_high_nat).1
+    (by simpa only [machinScale] using machin_low_nat) machin_no_underflow
+    (by simpa only [machinScale] using machin_high_nat)).1
   rw [certS_eq_pow] at h
   simpa only [Nat.cast_pow, Nat.cast_ofNat] using h
 
@@ -51,7 +39,8 @@ theorem pi_lower_certified :
 theorem pi_upper_certified :
     Real.pi ≤ (((certNU : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) := by
   have h := (machin_pi_bounds certS certS_pos certNL certNU certM1 certM2
-    machin_low_nat machin_no_underflow machin_high_nat).2
+    (by simpa only [machinScale] using machin_low_nat) machin_no_underflow
+    (by simpa only [machinScale] using machin_high_nat)).2
   rw [certS_eq_pow] at h
   simpa only [Nat.cast_pow, Nat.cast_ofNat] using h
 
