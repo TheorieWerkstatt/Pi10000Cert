@@ -1,63 +1,64 @@
-import Pi10000Cert.Bridge
-import Pi10000Cert.MachinBounds
-import Pi10000Cert.Data
+import Bridge
+import MachinBounds
+import Data
 
 namespace Pi10000Cert
 
+/-- Untere ganzzahlige Machin-Schranke. -/
 theorem machin_low_nat :
     certNL * 10 ^ 10 ≤
       16 * arctanLowerScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) certM1 -
       4 * arctanUpperScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) certM2 := by
   decide
 
+/-- Obere ganzzahlige Machin-Schranke. -/
 theorem machin_high_nat :
     16 * arctanUpperScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) certM1 -
-    4 * arctanLowerScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) certM2 + 10 ^ 10 ≤
-    certNU * 10 ^ 10 := by
+      4 * arctanLowerScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) certM2 + 10 ^ 10 ≤
+      certNU * 10 ^ 10 := by
   decide
 
+/-- Kein Unterlauf der natuerlichen Subtraktion in der unteren Schranke. -/
 theorem machin_no_underflow :
     4 * arctanUpperScaled 239 ((S10000 * 10 ^ 10) * 10 ^ 10) certM2 ≤
-    16 * arctanLowerScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) certM1 := by
+      16 * arctanLowerScaled 5 ((S10000 * 10 ^ 10) * 10 ^ 10) certM1 := by
   have h := machin_low_nat
   omega
 
+/-- Die rationalen Schranken werden aus dem analytischen Machin-Theorem gewonnen. -/
 theorem pi_lower_certified :
     (((certNL : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) ≤ Real.pi :=
-  (machin_pi_bounds certNL certNU certM1 certM2 machin_low_nat machin_no_underflow machin_high_nat).1
+  (machin_pi_bounds certNL certNU certM1 certM2
+    machin_low_nat machin_no_underflow machin_high_nat).1
 
 theorem pi_upper_certified :
     Real.pi ≤ (((certNU : ℚ) / ((10 : ℚ) ^ 10000 * (10 : ℚ) ^ 10) : ℚ) : ℝ) :=
-  (machin_pi_bounds certNL certNU certM1 certM2 machin_low_nat machin_no_underflow machin_high_nat).2
+  (machin_pi_bounds certNL certNU certM1 certM2
+    machin_low_nat machin_no_underflow machin_high_nat).2
 
+/-- Erste ganzzahlige Abschlussbedingung. -/
 theorem integer_lower_certified :
     certK * 10 ^ 10 ≤ 25 * certNL := by
   decide
 
+/-- Die obere Abschlussbedingung ist strikt. -/
 theorem integer_upper_certified :
     25 * certNU < (certK + 1) * 10 ^ 10 := by
   decide
 
-/-- Vollständig ausgestelltes, parameterfreies Zertifikat für 25 * π * 10^10000 -/
+/-- Parameterfreies Hauptzertifikat. -/
 theorem P10000_zertifiziert :
-    (certK : ℝ) ≤
-      25 * Real.pi * (10 : ℝ) ^ 10000 ∧
-    25 * Real.pi * (10 : ℝ) ^ 10000 <
-      (certK : ℝ) + 1 := by
-  exact zertifikat_festkomma
-    certK
-    certNL
-    certNU
-    pi_lower_certified
-    pi_upper_certified
-    integer_lower_certified
-    integer_upper_certified
+    (certK : ℝ) ≤ 25 * Real.pi * (10 : ℝ) ^ 10000 ∧
+    25 * Real.pi * (10 : ℝ) ^ 10000 < (certK : ℝ) + 1 := by
+  exact zertifikat_festkomma certK certNL certNU
+    pi_lower_certified pi_upper_certified
+    integer_lower_certified integer_upper_certified
 
-/-- Die unveränderliche Definition der Festkommazahl. -/
+/-- Die unveraenderliche Definition der Festkommazahl. -/
 noncomputable def P_10000 : ℝ :=
   (⌊25 * Real.pi * (10 : ℝ) ^ 10000⌋₊ : ℝ) / (10 : ℝ) ^ 10000
 
-/-- Abrundung aus der zertifizierten strikten Einschließung. -/
+/-- Abrundung aus der strikten Einschliessung. -/
 theorem floor_25pi_exact :
     ⌊25 * Real.pi * (10 : ℝ) ^ 10000⌋₊ = certK := by
   have h_lower : (certK : ℝ) ≤ 25 * Real.pi * (10 : ℝ) ^ 10000 :=
@@ -66,14 +67,13 @@ theorem floor_25pi_exact :
     P10000_zertifiziert.2
   exact (Nat.floor_eq_iff (by positivity)).2 ⟨h_lower, h_upper⟩
 
-/-- Die Definition ist genau der zertifizierte rationale Festkommawert. -/
+/-- Der exakte Festkommawert ist certK / 10^10000. -/
 theorem P_10000_eq_certK :
     P_10000 = (certK : ℝ) / (10 : ℝ) ^ 10000 := by
   simp only [P_10000, floor_25pi_exact]
 
+#print axioms P10000_zertifiziert
 #print axioms floor_25pi_exact
 #print axioms P_10000_eq_certK
-
-#print axioms P10000_zertifiziert
 
 end Pi10000Cert
