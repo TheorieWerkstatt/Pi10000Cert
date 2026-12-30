@@ -13,8 +13,8 @@ def B_low (x scale a b : ℕ) : ℕ :=
 /-- Additivity of the exact natural-number blocks. -/
 theorem B_low_add (x scale a b c : ℕ) (hab : a ≤ b) (hbc : b ≤ c) :
     B_low x scale a c = B_low x scale a b + B_low x scale b c := by
-  simp only [B_low]
-  rw [← Finset.sum_Ico_consecutive hab hbc]
+  simpa only [B_low] using
+    (Finset.sum_Ico_consecutive hab hbc (f := machinPair x scale))
 
 /-- The tail-recursive accumulator is exactly a finite sum. -/
 theorem lowerLoop_eq_sum (x scale m acc : ℕ) :
@@ -25,7 +25,7 @@ theorem lowerLoop_eq_sum (x scale m acc : ℕ) :
       rw [arctanLowerLoop, ih]
       rw [show B_low x scale 0 (n + 1) =
         B_low x scale 0 n + machinPair x scale n by
-          simp [B_low, Finset.sum_Ico_succ_top]]
+          simp [B_low, Finset.sum_Ico_succ_top, Finset.sum_range_succ]]
       simp only [machinPair]
       omega
 
@@ -44,6 +44,10 @@ theorem arctanTerm_of_witness (x scale k q r : ℕ)
   rw [heq]
   have hmod : r / ((2 * k + 1) * x ^ (2 * k + 1)) = 0 :=
     Nat.div_eq_of_lt hr
-  simpa [Nat.mul_add_div hd.ne', hmod, Nat.mul_comm] 
+  have hq : (q * ((2 * k + 1) * x ^ (2 * k + 1)) + r) /
+      ((2 * k + 1) * x ^ (2 * k + 1)) = q := by
+    rw [Nat.mul_add_div hd]
+    simpa [hmod]
+  simpa [Nat.mul_comm] using hq 
 
 end Pi10000Cert
