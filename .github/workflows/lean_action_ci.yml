@@ -44,7 +44,7 @@ jobs:
         with:
           use-github-cache: true
 
-      - name: Diagnose imported theorem signatures
+      - name: Verify actual imported signatures and declarations
         shell: bash
         run: |
           set -euo pipefail
