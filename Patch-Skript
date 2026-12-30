@@ -1,0 +1,18 @@
+from pathlib import Path
+import json,re
+root=Path('/mnt/data'); j=json.loads((root/'machin_reference_values.json').read_text())
+p=root/'MachinBlockCerts.lean'; s=p.read_text()
+for x,m,blocks,key in [(5,3580,j['blocks5'],'L5'),(239,1060,j['blocks239'],'L239')]:
+    name=f'lower_{x}_cert'
+    start=s.index(f'theorem {name} :')
+    end=s.index('\n\n',start)
+    head=s[start:s.index(':= by',start)+5]
+    lines=['  rw [lowerScaled_eq_block]']
+    for b in blocks[:-1]:
+        a,z=b['start'],b['end']
+        lines.append(f'  rw [B_low_add {x} blockScale {a} {z} {m} (by omega) (by omega)]')
+    lines.append('  rw ['+', '.join(f'block_{x}_{i}' for i in range(len(blocks)))+']')
+    lines.append('  norm_num')
+    s=s[:start]+head+'\n'+'\n'.join(lines)+s[end:]
+p.write_text(s)
+print('Patched block assembly',p.stat().st_size)
