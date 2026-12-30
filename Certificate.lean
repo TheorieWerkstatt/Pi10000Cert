@@ -19,12 +19,15 @@ theorem certS_pos : 0 < certS := by
 theorem machin_no_underflow :
     4 * arctanUpperScaled 239 ((certS * 10 ^ 10) * 10 ^ 10) certM2 ≤
       16 * arctanLowerScaled 5 ((certS * 10 ^ 10) * 10 ^ 10) certM1 := by
-  have h := machin_low_nat
-  change certNL * 10 ^ 10 ≤
-    16 * arctanLowerScaled 5 ((certS * 10 ^ 10) * 10 ^ 10) certM1 -
-    4 * arctanUpperScaled 239 ((certS * 10 ^ 10) * 10 ^ 10) certM2 at h
-  have hp := certNL_pos
-  omega
+  let A : ℕ := 16 * arctanLowerScaled 5 ((certS * 10 ^ 10) * 10 ^ 10) certM1
+  let B : ℕ := 4 * arctanUpperScaled 239 ((certS * 10 ^ 10) * 10 ^ 10) certM2
+  have h : certNL * 10 ^ 10 ≤ A - B := by
+    simpa only [A, B, machinScale] using machin_low_nat
+  have hp : 0 < certNL * 10 ^ 10 := by
+    exact Nat.mul_pos certNL_pos (by norm_num)
+  have hsub : 0 < A - B := lt_of_lt_of_le hp h
+  have hBA : B < A := (Nat.sub_pos_iff_lt).mp hsub
+  exact le_of_lt hBA
 
 /-- Rationale Pi-Untergrenze. -/
 theorem pi_lower_certified :
