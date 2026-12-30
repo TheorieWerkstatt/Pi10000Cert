@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in lean-toolchain lakefile.toml Pi10000Cert.lean Bridge.lean MachinBounds.lean Certificate.lean Data.lean AuditP10000.lean manifest_reparieren.sh; do
+          for file in lean-toolchain lakefile.toml Pi10000Cert.lean Bridge.lean MachinBounds.lean Certificate.lean Data.lean AuditP10000.lean Pruefung01_Imports.lean manifest_reparieren.sh; do
             test -f "$file" || { echo "Missing: $file"; exit 1; }
           done
 
@@ -44,11 +44,11 @@ jobs:
         with:
           use-github-cache: true
 
-      - name: Explicitly elaborate Certificate source
+      - name: Diagnose imported theorem signatures
         shell: bash
         run: |
           set -euo pipefail
-          lake env lean Certificate.lean 2>&1 | tee certificate-check.log
+          lake env lean Pruefung01_Imports.lean 2>&1 | tee import-diagnose.log
 
       - name: Verify final theorems and print axiom dependencies
         shell: bash
@@ -82,5 +82,5 @@ jobs:
           name: p10000-axiom-audit
           path: |
             axiom-audit.log
-            certificate-check.log
+            import-diagnose.log
           if-no-files-found: ignore
